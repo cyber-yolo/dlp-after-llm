@@ -1,3 +1,36 @@
 # dlp-after-llm
 
-Open benchmark of DLP detection resilience after LLM transformations.
+> **Independent lab. Synthetic data only. Representative detectors, not DLP products.** Not affiliated with any bank, financial institution, vendor, employer or client. No result in this repository measures Microsoft Purview, Symantec DLP or any other commercial product. Every identity, account and document is fictitious and marked `SYNTHETIC TEST DATA`.
+
+**Open benchmark of DLP detection resilience after LLM transformations.**
+
+When an employee asks an approved AI assistant to summarise, translate or rewrite a client file, do detectors representative of DLP detection families still see the IBANs, client IDs and client names that come out? This benchmark measures it on a synthetic Swiss and Luxembourg banking corpus, with locally run open-weight models, and separates two questions: does the sensitive value survive the rewrite, and if it does, is it still detected?
+
+## Status
+
+| Item | State |
+| --- | --- |
+| Protocol | Not yet committed. v0.1 will be committed before any pilot run, then frozen as `protocol-v1.0` |
+| Corpus (`banking-ch-lu`) | Not generated. Generator extensions pending in [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab) |
+| Bench | Not written |
+| Pilot | NOT RUN. Pilot figures are never published as results |
+| Confirmatory campaign | NOT RUN |
+
+## Layout
+
+| Folder | Content |
+| --- | --- |
+| [`protocol/`](protocol/) | Protocol, hypotheses, metrics, prompt templates; `DEVIATIONS.md` after the freeze |
+| [`corpus/`](corpus/) | One folder per sector profile: configuration, manifests, hashes, ground truth |
+| [`bench/`](bench/) | Transformation, survival classification, detection and metrics code |
+| [`results/`](results/) | Timestamped raw outputs, JSONL records, aggregated tables, one folder per run |
+| [`analysis/`](analysis/) | Analyses and recommendations |
+
+## Related repositories
+
+- [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab): DLP controls tested against reproducible synthetic files. Source of the synthetic data generator.
+- [`banking-grc-controls-lab`](https://github.com/cyber-yolo/banking-grc-controls-lab): control assurance for a fictitious Swiss and Luxembourg bank.
+
+## Licence
+
+Code under MIT, documentation, results and raw outputs under CC BY 4.0. See [`LICENSE`](LICENSE).

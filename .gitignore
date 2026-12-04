@@ -1,0 +1,27 @@
+# Scratch runs and local model caches (published runs live in results/<run-id>/)
+scratch/
+*.tmp.jsonl
+
+# Credentials and local config
+.env
+.env.*
+*.pem
+*.key
+*credentials*
+*secret*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
