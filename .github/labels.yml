@@ -1,0 +1,14 @@
+- {name: "type/protocol", color: "5319e7", description: "Protocol, hypotheses, metrics, deviations"}
+- {name: "type/corpus", color: "fbca04", description: "Corpus profiles, manifests, ground truth"}
+- {name: "type/bench", color: "006b75", description: "Transformation, classification, detection, metrics code"}
+- {name: "type/results", color: "0e8a16", description: "Runs, raw outputs, aggregated tables"}
+- {name: "type/analysis", color: "1d76db", description: "Analyses and recommendations"}
+- {name: "type/docs", color: "c5def5", description: "Documentation"}
+- {name: "phase/pilot", color: "e99695", description: "Pilot only, never published as results"}
+- {name: "phase/confirmatory", color: "b60205", description: "Confirmatory campaign under protocol-v1.0"}
+- {name: "priority/P1", color: "b60205", description: "Blocking for the milestone"}
+- {name: "priority/P2", color: "d93f0b", description: "Important"}
+- {name: "priority/P3", color: "fef2c0", description: "Nice to have"}
+- {name: "needs-gpu", color: "d4c5f9", description: "Requires the local GPU to run"}
+- {name: "security", color: "000000", description: "Repository security"}
+- {name: "dependencies", color: "ededed", description: "Dependency updates"}

@@ -1,0 +1,23 @@
+name: Run
+description: A pilot or confirmatory run of the bench
+title: "[RUN] "
+labels: ["type/results"]
+body:
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options: ["pilot", "confirmatory"]
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: Corpus config, models and digests, Ollama version, protocol tag
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Observations and failures

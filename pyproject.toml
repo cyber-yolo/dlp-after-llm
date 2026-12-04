@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dlpbench"
+version = "0.0.1"
+description = "Open benchmark of DLP detection resilience after LLM transformations (synthetic data only)"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+package-dir = {"" = "bench"}
+packages = ["dlpbench"]
+
+[tool.pytest.ini_options]
+testpaths = ["bench/tests"]

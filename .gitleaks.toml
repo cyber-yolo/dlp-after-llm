@@ -1,0 +1,4 @@
+title = "dlp-after-llm gitleaks config"
+
+[extend]
+useDefault = true

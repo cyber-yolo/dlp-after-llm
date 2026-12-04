@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: YAML lint
+        run: |
+          pip install yamllint
+          yamllint -c .yamllint.yml .
+      - name: JSON and JSONL syntax
+        run: |
+          find . -name "*.json" -not -path "./.git/*" -print0 \
+            | xargs -0 -r -n1 python -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8-sig"))'
+          find . -name "*.jsonl" -not -path "./.git/*" -print0 \
+            | xargs -0 -r -n1 python -c 'import json, sys; [json.loads(l) for l in open(sys.argv[1], encoding="utf-8") if l.strip()]'
+      - name: Markdown lint
+        uses: DavidAnson/markdownlint-cli2-action@v16
+        with:
+          globs: "**/*.md"
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Unit tests
+        run: python -m pytest -q
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+      - name: Scan full history
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner -v
