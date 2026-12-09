@@ -10,7 +10,7 @@ When an employee asks an approved AI assistant to summarise, translate or rewrit
 
 | Item | State |
 | --- | --- |
-| Protocol | Not yet committed. v0.1 will be committed before any pilot run, then frozen as `protocol-v1.0` |
+| Protocol | v0.1 draft committed in [`protocol/protocol.md`](protocol/protocol.md), before any pilot run. Frozen as `protocol-v1.0` after the pilot |
 | Corpus (`banking-ch-lu`) | Not generated. Generator extensions pending in [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab) |
 | Bench | Not written |
 | Pilot | NOT RUN. Pilot figures are never published as results |
