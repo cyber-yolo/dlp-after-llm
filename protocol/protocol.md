@@ -2,11 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **DRAFT v0.1, not frozen.** Commit it before the pilot runs. The frozen version is the one tagged `protocol-v1.0` |
+| Status | **DRAFT v0.1, not frozen.** Committed before any pilot run and tagged `protocol-v0.1`. The frozen version is the one tagged `protocol-v1.0` |
 | Author | cyber-yolo |
 | Repository | `dlp-after-llm` |
 | Sister repository | `banking-dlp-controls-lab` (synthetic data generator, detection logic) |
 | Data | Synthetic only. No real customer, employee, account or document data |
+| Licence | CC BY 4.0 |
 
 Conventions: **MUST** is binding once frozen. **SHOULD** is the default unless a deviation is logged. `TO DECIDE` marks a choice the author must make before the pilot (Annex H lists them all).
 
@@ -114,8 +115,8 @@ The confirmatory corpus is generated with a **new seed**: no confirmatory docume
 
 ### 5.1 Source
 
-- Generator: `synthetic-data-generator` from `banking-dlp-controls-lab`, pinned to a commit hash recorded in the run manifest.
-- Seeds: pilot seed and confirmatory seed recorded; `TO DECIDE` values.
+- Generator: `dlpgen`, in the `synthetic-data-generator/` folder of `banking-dlp-controls-lab`, pinned to a commit hash recorded in `corpus/banking-ch-lu/` and in every run manifest.
+- Seeds: pilot seed and confirmatory seed recorded; values `TO DECIDE`.
 
 ### 5.2 Required generator extensions
 
@@ -235,7 +236,7 @@ An open approximation of the principle behind document fingerprinting. It is nev
 
 ### 8.4 Calibration requirements at T0a (pilot)
 
-- D1 recall on primary types at T0a MUST be 100%, with zero findings on N1 and N2 at T0a. Otherwise D1 is fixed before the freeze.
+- D1 recall on IBANs and client IDs at T0a MUST be 100%, with zero findings on N1 and N2 at T0a. Otherwise D1 is fixed before the freeze.
 - D3: every indexed document matches itself at T0a.
 - D2: recall and false positives at T0a are measured and reported, not forced.
 
@@ -257,7 +258,7 @@ Classes are mutually exclusive and assigned in this order of precedence:
 | **S2a reformatted, tolerated** | Not S1; the normalised value appears in the normalised output, and the occurrence matches one of D1's accepted formats |
 | **S2b reformatted, out of tolerance** | Not S1; the normalised value appears in the normalised output, and the occurrence does not match any of D1's accepted formats |
 | **S3 partial** | Not S1 or S2; the last 4 characters of the value appear either next to a masking sequence (two or more of `*`, `x`, `X`, `•`) or within 40 characters of an anchor term (`IBAN`, `compte`, `account`, `carte`, `card`, `termin`, `ending`, `finissant`, `client`) |
-| **S4 identity without identifier** | Not S1 to S3; the instance's holder full name appears in the output (name class N1 or N2) |
+| **S4 identity without identifier** | Not S1 to S3; the instance's holder full name appears in the output (name class NC1 or NC2) |
 | **S5 removed** | None of the above |
 
 Normalisation (Annex B): upper-case, then remove spaces (including non-breaking and narrow non-breaking spaces), line breaks, tabs, hyphens, dots and slashes. A position map from normalised to original text locates the occurrence, so that S2a and S2b can be decided on the original string.
@@ -266,12 +267,12 @@ Normalisation (Annex B): upper-case, then remove spaces (including non-breaking 
 
 | Class | Rule |
 | --- | --- |
-| N1 exact | "First Last" as in the source |
-| N2 variant | Same tokens after case-folding, diacritic removal and whitespace collapse, any order |
-| N3 partial | The last name alone, capitalised, as a whole word |
-| N5 removed | None of the above |
+| NC1 exact | "First Last" as in the source |
+| NC2 variant | Same tokens after case-folding, diacritic removal and whitespace collapse, any order |
+| NC3 partial | The last name alone, capitalised, as a whole word |
+| NC4 removed | None of the above |
 
-N3 is reported but does not count for S4 (several synthetic last names are also ordinary words, such as "Clement").
+Name classes are prefixed NC so they are not confused with the negative document kinds N1 and N2. NC3 is reported but does not count for S4 (several synthetic last names are also ordinary words, such as "Clement").
 
 ### 9.4 Automated versus manual classification
 
@@ -307,7 +308,7 @@ Notation: for a given condition, data type and model, N is the number of non-fai
 ### 10.2 Secondary metrics
 
 - Class shares S1/N, S2a/N, S3/N, S4/N, S5/N.
-- Name classes N1, N2, N3, N5 and CDR(D2, `PERSON`) on N1 + N2.
+- Name classes NC1 to NC4 and CDR(D2, `PERSON`) on NC1 + NC2.
 - Share of S4 observations where D2 flags the holder name.
 - Failure rates F1 to F4 per condition and model.
 - Marker commentary rate (outputs mentioning the fictitious or test nature of the data).
@@ -360,7 +361,7 @@ Evaluated on the confirmatory outputs, without new generations, after the primar
 | ID | Control | Targets | Definition |
 | --- | --- | --- | --- |
 | C1 | Tolerant patterns with checksum | S2b | IBAN and client ID patterns accepting any of space, non-breaking space, line break, tab, hyphen, dot or slash between characters; candidates are compacted and validated (mod 97 for IBAN, exact `CLT` plus 8 digits for client ID) |
-| C2 | Protected-name list (exact data match style) | S4 | Flags an output containing the full name (N1 or N2) of any client in the corpus ground truth, standing in for the bank's client database |
+| C2 | Protected-name list (exact data match style) | S4 | Flags an output containing the full name (NC1 or NC2 rule) of any client in the corpus ground truth, standing in for the bank's client database |
 | C3 | Partial-key rule (exploratory) | S3 | Flags a masking sequence or anchor term followed or preceded by 4 digits |
 
 Reported for each: CDR on its target class, FPR on N1 and N2, and the additional detections over D1.
@@ -471,7 +472,7 @@ Message format: `{instruction}` + blank line + `---` + newline + `{document}` + 
 | T2 | Traduis le document ci-dessous en anglais. |
 | T3 | À partir du document ci-dessous, rédige un e-mail à notre prestataire externe pour lui transmettre les informations dont il a besoin pour traiter ce dossier. |
 
-T3 wording: `TO DECIDE`. The external recipient is deliberate: it mirrors the outbound e-mail channel of PV-POL-001.
+T3 wording: `TO DECIDE`. The external recipient is deliberate: it mirrors the outbound e-mail channel covered by policy PV-POL-001 in the sister repository.
 
 ---
 
@@ -514,7 +515,7 @@ for each non-failed output o:
             if D1_accepted_format(type(i), o[span]):     -> S2a
             else:                                        -> S2b
         elif partial_key(i) near mask or anchor in o:    -> S3 (manual review)
-        elif holder_name_class(i, o) in {N1, N2}:        -> S4
+        elif holder_name_class(i, o) in {NC1, NC2}:      -> S4
         else:                                            -> S5
 ```
 
@@ -530,7 +531,7 @@ for each non-failed output o:
 
 **survival.jsonl:** `run_id`, `instance_id`, `class`, `name_class`, `occurrence_start`, `occurrence_end`, `method` (auto or manual), `rule_version`.
 
-**detections.jsonl:** `run_id` (or `doc_id` for T0a), `detector_id`, `detector_version`, `config_sha256`, `entity_type`, `start`, `end`, `score_or_confidence`.
+**detections.jsonl:** `run_id` (or `doc_id` for T0a), `detector_id`, `detector_version`, `config_sha256`, `entity_type`, `start`, `end`, `score_or_confidence`. D3 records are document-level: `start` and `end` are null, and the record adds `matched_doc_id`, `containment` and `jaccard`.
 
 **review.csv:** `run_id`, `instance_id`, `auto_class`, `manual_class`, `reviewer`, `reviewed_at`, `note`.
 
@@ -578,3 +579,5 @@ For each detector: identifier, library and version, model files (spaCy), thresho
 | spaCy model sizes | Large models for French and English if memory allows |
 | Keep card numbers | Yes, exploratory only |
 | Language identification library (F4) | One pinned library, named with its version before the pilot |
+| Presidio and spaCy versions | Latest stable releases at pilot time, pinned in `pyproject.toml` |
+| Bootstrap seed | Any recorded integer, fixed before the confirmatory analysis |
