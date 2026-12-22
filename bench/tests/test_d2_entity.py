@@ -16,7 +16,6 @@ from dlpbench.d2_entity import (
     PERSON,
     ScoredFinding,
     build_analyzer,
-    calibrate_threshold,
     configuration,
     detect,
 )
@@ -94,7 +93,7 @@ def test_iban_formats_found(analyzer, language, iban, separator):
 
 @both_languages
 @both_ibans
-def test_lower_case_iban_reaches_the_initial_threshold(analyzer, language, iban):
+def test_lower_case_iban_reaches_the_threshold(analyzer, language, iban):
     # No context word: the score is exactly 0.5, and the threshold is inclusive.
     value = grouped(iban).lower()
     text = f"Compte {value}."
@@ -117,6 +116,16 @@ def test_lu_iban_followed_by_a_four_letter_word_is_missed(analyzer, language, va
     text = f"IBAN {value} {{}} le solde"
     assert spans(analyzer, text.format("pour"), language, IBAN_CODE, 0.3) == []
     assert spans(analyzer, text.format("sur"), language, IBAN_CODE) == [value]
+
+
+@both_languages
+def test_a_lower_threshold_finds_nothing_more(analyzer, language):
+    # Protocol section 8.2: the threshold is fixed because lowering it has no effect.
+    text = (
+        f"Pierre Lambert | {CH_IBAN} | {grouped(LU_IBAN).lower()} | {CARD}\n"
+        f"{CH_IBAN[:2]}99{CH_IBAN[4:]} | {grouped(CH_IBAN, '.')} | {CARD[:-1]}2"
+    )
+    assert detect(analyzer, text, language, 0.01) == detect(analyzer, text, language)
 
 
 @both_languages
@@ -187,26 +196,3 @@ def test_active_recognisers_are_the_same_in_both_languages(analyzer):
 def test_configuration_is_reproducible(analyzer):
     record = json.dumps(configuration(analyzer, 0.5))
     assert record == json.dumps(configuration(build_analyzer(), 0.5))
-
-
-# --- Calibration rule (made-up scores, not the pilot corpus) ----------------
-
-
-@pytest.mark.parametrize(
-    ("scores", "expected"),
-    [
-        ([1.0], 0.5),
-        ([0.5] * 20, 0.5),
-        ([1.0] * 19 + [0.0], 0.5),  # exactly 0.95
-        ([1.0] * 18 + [0.3, 0.0], 0.3),
-        ([1.0] * 18 + [0.4, 0.0], 0.3),  # the lowest that reaches it, not the highest
-        ([1.0] * 18 + [0.0, 0.0], None),
-    ],
-)
-def test_calibration(scores, expected):
-    assert calibrate_threshold(scores) == expected
-
-
-def test_calibration_needs_data():
-    with pytest.raises(ValueError):
-        calibrate_threshold([])

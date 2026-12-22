@@ -4,7 +4,7 @@ Python package `dlpbench`: corpus loading, transformation through Ollama, failur
 
 | Module | Content | State |
 | --- | --- | --- |
-| `d2_entity.py` | D2 entity recognition with Presidio and spaCy (protocol section 8.2) | Written; threshold to confirm during the pilot |
+| `d2_entity.py` | D2 entity recognition with Presidio and spaCy (protocol section 8.2) | Written |
 | `d3_partial_match.py` | D3 partial document matching (protocol section 8.3) | Written; threshold to calibrate during the pilot |
 | `checksums.py` | Mod 97 (IBAN) and Luhn (card number) checks | Written |
 | `d1_pattern.py` | D1 for CH and LU IBANs, client IDs and card numbers (protocol section 8.1) | Written |
