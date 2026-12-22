@@ -1,0 +1,3 @@
+# Corpus records are identified by their SHA-256: keep their bytes on every platform.
+corpus/**/*.json -text
+corpus/**/*.jsonl -text
