@@ -20,9 +20,18 @@ To close the browser during a long run, use **Save Version > Save & Run All** in
 
 The notebook never exposes the model server outside the machine. Do not add a tunnel to it.
 
+## Run it on Google Colab
+
+1. On [colab.research.google.com](https://colab.research.google.com), **File > Upload notebook** and choose `generation.ipynb`.
+2. **Runtime > Change runtime type**: `T4 GPU`.
+3. **Runtime > Run all**. Keep the tab open and the computer awake: Colab stops idle sessions.
+4. The ZIP file downloads at the end. It is also in the file browser, under `runs`.
+
+If the connection drops, reconnect and **Run all** again: finished generations are kept as long as Colab has not deleted the machine. Outputs live in `/content/runs` and disappear with it.
+
 ## Run it elsewhere
 
-Any Linux x86-64 machine with an NVIDIA GPU works. On Google Colab, outputs go to `/content/runs`, which is lost with the session: download the ZIP file before leaving. Use the same GPU model for a whole run, and for the pilot and the confirmatory campaign. The notebook refuses to resume a run on another GPU.
+Any Linux x86-64 machine with an NVIDIA GPU works. Use the same GPU model for a whole run, and for the pilot and the confirmatory campaign. The notebook refuses to resume a run on another GPU.
 
 ## Settings
 

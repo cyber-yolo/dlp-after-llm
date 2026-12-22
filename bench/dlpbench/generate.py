@@ -482,7 +482,10 @@ def generate(settings, documents, client, detect_language, run_dir):
     run_dir = Path(run_dir)
     machine = hardware()
     if settings["require_gpu"] and machine["gpu"] is None:
-        raise RunError("No GPU found. In Kaggle: Settings > Accelerator > GPU T4 x2.")
+        raise RunError(
+            "No GPU found. Kaggle: Settings > Accelerator > GPU T4 x2. "
+            "Colab: Runtime > Change runtime type > T4 GPU."
+        )
 
     models = []
     for model in settings["models"]:
