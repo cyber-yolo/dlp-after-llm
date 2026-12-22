@@ -6,12 +6,19 @@ build-backend = "setuptools.build_meta"
 name = "dlpbench"
 version = "0.0.1"
 description = "Open benchmark of DLP detection resilience after LLM transformations (synthetic data only)"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# D2. The spaCy models are not on PyPI: about 1 GB from the GitHub releases of spaCy.
+d2 = [
+    "presidio-analyzer==2.2.366",
+    "spacy==3.8.21",
+    "fr-core-news-lg @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_lg-3.8.0/fr_core_news_lg-3.8.0-py3-none-any.whl#sha256=da5bf7fc860af64293d88638b4416b3de3a29005b785bfff67d09b06c77345de",
+    "en-core-web-lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl#sha256=293e9547a655b25499198ab15a525b05b9407a75f10255e405e8c3854329ab63",
+]
 
 [tool.setuptools]
 package-dir = {"" = "bench"}
