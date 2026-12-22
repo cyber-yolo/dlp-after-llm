@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **DRAFT v0.1, not frozen.** Committed before any pilot run and tagged `protocol-v0.1`. The frozen version is the one tagged `protocol-v1.0` |
+| Status | **DRAFT v0.1, not frozen.** Committed before any pilot run and tagged `protocol-v0.1`, then amended before the pilot and tagged `protocol-v0.1.1` (banner removed from the model input, section 5.4). The frozen version is the one tagged `protocol-v1.0` |
 | Author | cyber-yolo |
 | Repository | `dlp-after-llm` |
 | Sister repository | `banking-dlp-controls-lab` (synthetic data generator, detection logic) |
