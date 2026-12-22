@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 ### Changed
 
 - Protocol v0.1 draft, before any pilot run: models (Ministral 3 8B, Qwen3 8B, thinking off), temperature, T3 wording, generator seeds, spaCy models and language identification library chosen (Annex H). Runs move from a home PC to a Kaggle notebook with an NVIDIA T4. Hypotheses, decision thresholds and metrics are unchanged.
+- Protocol, before any pilot run: the synthetic data banner stays in the corpus files but is no longer sent to the models (section 5.4). The dated default system prompt of Ministral is added to the threats to validity.
 
 ### Fixed
 

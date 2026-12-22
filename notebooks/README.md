@@ -51,6 +51,8 @@ For a real corpus, set `PHASE`, `RUN_NAME` and `CORPUS_DIR`. The folder must hol
 
 `prompt_sha256` is the hash of the whole message template: the instruction, the separators and the `{document}` placeholder. The Ministral template adds its own default system prompt, which contains the current date. The benchmark leaves it in place, as section 6 requires, and records the template in `manifest.json` and the date in `started_at`.
 
+The banner of each document is removed from the text sent to the models (protocol section 5.4). `doc_sha256` is the hash of the source file, banner included; `raw/` holds the exact message sent.
+
 An `F3` flag is a keyword match, to be confirmed by hand.
 
 ## Change the code
