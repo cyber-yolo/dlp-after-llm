@@ -6,8 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- PILOT corpus of profile `banking-ch-lu`: document records, ground truth and SHA-256 manifest, with the generator pinned to a commit.
 - Repository structure, security baseline, CI (lint, test, secrets).
 - Protocol v0.1 draft (`protocol/protocol.md`): research questions, five pre-registered hypotheses with decision thresholds, design, corpus, detectors, survival classification, metrics, statistical analysis, pilot and freeze rules.
+- D1 detector (`bench/dlpbench/d1_pattern.py`) for Swiss and Luxembourg IBANs (mod 97), client IDs (`CLT-` and 8 digits, confidence 85 or 65) and card numbers (Luhn), with tests. The IBAN pattern is the reference pattern of protocol Annex B.2.
 - Generation step (`bench/dlpbench/generate.py`) and self-contained notebook (`notebooks/generation.ipynb`) to run it on a hosted GPU: pinned Ollama and models, failure flags F1 to F4, resumable runs. Ships with a smoke test only.
 
 ### Changed
