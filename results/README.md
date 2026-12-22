@@ -2,6 +2,6 @@
 
 One folder per run, named by run ID (`RUN-<phase>-<yyyymmdd>-<n>`), holding raw outputs with their SHA-256, `generations.jsonl`, `survival.jsonl`, `detections.jsonl` and aggregated tables.
 
-Pilot runs carry a `PILOT` notice in their folder README. Their figures are never presented as results.
+Raw outputs do not carry the synthetic data banner (protocol section 5.4), so every folder README states that all data are synthetic. Pilot runs carry a `PILOT` notice in their folder README. Their figures are never presented as results.
 
 No run yet.

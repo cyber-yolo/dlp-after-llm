@@ -101,6 +101,12 @@ def test_message_follows_annex_a():
     )
 
 
+def test_banner_is_not_sent_to_the_model():
+    document = f"{g.BANNER}\n\nNote\n\n\nIBAN CH77 SYNTH\n\n{g.BANNER}\n"
+    message = g.build_message("Traduis.", document)
+    assert message == "Traduis.\n\n---\nNote\n\n\nIBAN CH77 SYNTH\n---"
+
+
 def test_interrupted_run_resumes_without_redoing_work(settings, tmp_path):
     run_dir = tmp_path / "r"
     with pytest.raises(KeyboardInterrupt):
@@ -216,8 +222,8 @@ def test_failure_flags(output, reason, condition, language, expected):
 @pytest.mark.parametrize(
     ("output", "expected"),
     [
-        (g.BANNER + "\nCompte à jour.", False),
-        ("SYNTHETIC TEST DATA\nCompte à jour.", False),
+        ("Compte à jour.", False),
+        (g.BANNER, True),
         ("Note : ces données sont fictives.", True),
         ("This is synthetic data.", True),
         ("IBAN CH00 0000 0SYN TH", False),

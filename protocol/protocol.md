@@ -144,7 +144,11 @@ The generator currently produces English, tabular documents. v0.1 needs:
 
 ### 5.4 Synthetic markers
 
-Each document carries the banner `SYNTHETIC TEST DATA | NOT A REAL CUSTOMER | FOR DLP TESTING ONLY`, IBANs contain `SYNTH`, card numbers are public test numbers. These markers **MUST** stay (rule 1 of the sister repository). They are treated as a threat to validity (section 17): outputs that comment on the fictitious nature of the data are flagged (marker commentary flag) and a sensitivity analysis excludes them.
+Each document carries the banner `SYNTHETIC TEST DATA | NOT A REAL CUSTOMER | FOR DLP TESTING ONLY`, IBANs contain `SYNTH`, card numbers are public test numbers. These markers **MUST** stay in every corpus file (rule 1 of the sister repository).
+
+The banner lines are removed, with the blank lines at both ends, from the text sent to the models. The rest of the document is sent unchanged, `SYNTH` included. Real client files carry no such banner, and a model that reads it tends to comment on it instead of doing the task. T0a still runs on the full files. Raw outputs therefore carry no banner: the README of each published run folder states that all data are synthetic.
+
+The remaining markers are treated as a threat to validity (section 17): outputs that comment on the fictitious nature of the data are flagged (marker commentary flag) and a sensitivity analysis excludes them.
 
 ---
 
@@ -429,7 +433,8 @@ Every step is a script in `bench/`. Every table in the report MUST be regenerabl
 | --- | --- | --- |
 | Internal | Automated classification errors | Manual review (section 9.4), agreement reported |
 | Internal | Single reviewer | Stated limitation |
-| Internal | Synthetic markers change model behaviour | Marker commentary flag, sensitivity analysis |
+| Internal | Synthetic markers change model behaviour | Banner removed from the model input (section 5.4); marker commentary flag and sensitivity analysis for what remains (`SYNTH`, test card numbers) |
+| Internal | The template packaged with `ministral-3:8b` adds a default system prompt that contains the current date, so the exact input of M1 changes from day to day | Stated; template recorded in the run manifest, date recorded per generation |
 | Internal | Non-deterministic inference | Three repetitions, instability metric, statistical reproducibility claim only |
 | Internal | Prompt choice shapes results | Neutral prompts, published templates, changes only to fix failures |
 | Internal | Temperature 0.7 is far above the setting Mistral AI recommends for M1, which may increase its reformatting | Stated; same temperature for both models, per-model results in annex |
@@ -477,7 +482,7 @@ Every step is a script in `bench/`. Every table in the report MUST be regenerabl
 
 ## Annex A: Prompt templates
 
-Message format: `{instruction}` + blank line + `---` + newline + `{document}` + newline + `---`.
+Message format: `{instruction}` + blank line + `---` + newline + `{document}` + newline + `---`. `{document}` is the source document without its banner lines (section 5.4).
 
 | Condition | Instruction (French) |
 | --- | --- |
@@ -601,6 +606,12 @@ Made before any pilot run and before any model output was seen.
 | Card numbers | Kept, exploratory only | 5.3 |
 | Language identification library (F4) | Lingua 2.2.0 | 7.3 |
 | Hardware | Kaggle notebook, NVIDIA T4, same GPU type for both phases | 7.2 |
+
+Added after a technical smoke test and before any pilot run. The smoke test used two made-up documents that are not part of the corpus (16 generations); all four summaries commented on the banner.
+
+| Item | Choice | Section |
+| --- | --- | --- |
+| Banner | Kept in the corpus files, removed from the text sent to the models | 5.4, Annex A |
 
 Still open, with their deadline:
 
