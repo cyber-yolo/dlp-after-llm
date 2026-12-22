@@ -151,6 +151,24 @@ def test_model_that_overflows_the_gpu_is_refused(settings, tmp_path, monkeypatch
     assert not (tmp_path / "r" / "generations.jsonl").exists()
 
 
+def test_model_description_does_not_depend_on_parameter_order(monkeypatch):
+    client = g.Ollama()
+    descriptions = []
+    for parameters in ("top_k 20\nstop x", "stop x\ntop_k 20"):
+        answers = {
+            "/api/tags": {"models": [{"name": "a:8b", "digest": "abc", "size": 1}]},
+            "/api/show": {
+                "details": {"quantization_level": "Q4_K_M", "parameter_size": "8B"},
+                "parameters": parameters,
+                "template": "[SYSTEM_PROMPT]You are a model.",
+            },
+        }
+        monkeypatch.setattr(client, "call", lambda path, body=None, answers=answers: answers[path])
+        descriptions.append(client.describe("a:8b"))
+    assert descriptions[0] == descriptions[1]
+    assert "You are a model" in descriptions[0]["template"]
+
+
 def test_time_limit_stops_cleanly(settings, tmp_path):
     settings["max_hours"] = 0
     assert run(settings, FakeOllama(), tmp_path / "r") is False

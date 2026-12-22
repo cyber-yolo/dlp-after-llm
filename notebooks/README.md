@@ -34,13 +34,15 @@ For a real corpus, set `PHASE`, `RUN_NAME` and `CORPUS_DIR`. The folder must hol
 
 | File | Content |
 | --- | --- |
-| `manifest.json` | Settings, model digests and default parameters, Ollama version, hardware, sessions |
+| `manifest.json` | Settings, model digests, default parameters and chat templates, Ollama version, hardware, sessions |
 | `generations.jsonl` | One record per generation |
 | `outputs/` | Raw model outputs, exactly as returned |
 | `raw/` | Full Ollama responses, token counts and the message sent |
 | `SHA256SUMS` | Hash of every file above |
 
-`prompt_sha256` is the hash of the whole message template: the instruction, the separators and the `{document}` placeholder. An `F3` flag is a keyword match, to be confirmed by hand.
+`prompt_sha256` is the hash of the whole message template: the instruction, the separators and the `{document}` placeholder. The Ministral template adds its own default system prompt, which contains the current date. The benchmark leaves it in place, as section 6 requires, and records the template in `manifest.json` and the date in `started_at`.
+
+An `F3` flag is a keyword match, to be confirmed by hand.
 
 ## Change the code
 

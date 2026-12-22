@@ -267,9 +267,11 @@ class Ollama:
             "quantisation": show["details"]["quantization_level"],
             "parameter_size": show["details"]["parameter_size"],
             "licence_first_line": licence.splitlines()[0].strip() if licence else "",
-            "default_parameters": show.get("parameters", ""),
+            # Ollama lists these in a random order: sort them, or a resumed run looks different.
+            "default_parameters": sorted(show.get("parameters", "").splitlines()),
             "default_system_prompt": show.get("system", ""),
-            "template_sha256": sha256_text(show.get("template", "")),
+            # Kept in full: some templates carry their own system prompt.
+            "template": show.get("template", ""),
         }
 
     def chat(self, model, message, options):
