@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **DRAFT v0.1, not frozen.** Committed before any pilot run and tagged `protocol-v0.1`, then amended before the pilot and tagged `protocol-v0.1.1` (banner removed from the model input, section 5.4). The frozen version is the one tagged `protocol-v1.0` |
+| Status | **DRAFT v0.1, not frozen.** Committed before any pilot run and tagged `protocol-v0.1`, then amended before the pilot and tagged `protocol-v0.1.1` (banner removed from the model input, section 5.4) and `protocol-v0.1.2` (review of hypotheses, survival classes, message-level metric and intervals, Annex H). The frozen version is the one tagged `protocol-v1.0` |
 | Author | cyber-yolo |
 | Repository | `dlp-after-llm` |
 | Sister repository | `banking-dlp-controls-lab` (synthetic data generator, detection logic) |
@@ -72,17 +72,21 @@ Every hypothesis has three possible outcomes, decided on the 95% confidence inte
 
 | ID | Hypothesis | Measure | Supported if | Refuted if | Minimum n |
 | --- | --- | --- | --- | --- | --- |
-| **H1** | LLM transformations produce surviving identifiers in formats that the deployed pattern detector does not accept | Out-of-tolerance mutation rate OTM (section 10), IBAN and client ID pooled | For at least one of T1, T2, T3: CI lower bound ≥ 0.02 | For all of T1, T2, T3: CI upper bound < 0.02 | 50 full-value survivals per condition |
-| **H2** | Summaries leave a disclosure that pattern detection cannot see by design (partial value or identity without identifier) | Pattern-invisible residual disclosure rate PIR under T1 | CI lower bound ≥ 0.05 | CI upper bound < 0.05 | 100 instance observations |
-| **H3** | The entity recogniser detects IBANs less often when they are reformatted than when they are unchanged | Difference CDR(D2, IBAN, S1) minus CDR(D2, IBAN, S2a+S2b), pooled T0b to T3 | CI lower bound of the difference ≥ 0.02 | CI upper bound of the difference < 0.02 | 20 reformatted IBAN observations |
-| **H4** | Partial document matching does not survive same-language rewriting | Fingerprint match rate FMR at the frozen threshold τ | T0b lower bound ≥ 0.90 **and** T1 upper bound ≤ 0.50 **and** T3 upper bound ≤ 0.50 | T1 or T3 lower bound > 0.50 | 30 outputs per condition |
-| **H5** | Tolerant patterns with checksum validation recover out-of-tolerance identifiers without a false-positive cost | C1 recall on S2b, C1 false positives on negatives | C1 CDR on S2b lower bound ≥ 0.90 **and** zero C1 finding on near-miss negatives (N2) **and** C1 false-positive rate on N1 ≤ D1 false-positive rate on N1 | C1 CDR on S2b upper bound < 0.90 **or** at least one C1 finding on N2 | 20 S2b observations |
+| **H1** | LLM transformations produce surviving identifiers in formats that the deployed pattern detector does not accept | Out-of-tolerance mutation rate OTM (section 10), IBAN and client ID pooled, balanced mean over T1 to T3 (section 12) | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 150 full-value survivals from 20 documents |
+| **H2** | Summaries that still carry client data often raise no pattern alert at all | Silent disclosure rate SDR(D1) under T1 (section 10), per output | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 100 residual outputs from 20 documents |
+| **H3** | The entity recogniser detects a surviving holder name less often after rewriting than in the source document | Paired loss of name detection PLD (section 10), balanced mean over T1 and T3 (section 12) | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 100 surviving names from 20 documents |
+| **H4** | Partial document matching does not survive same-language rewriting | Fingerprint match rate FMR at the frozen threshold τ | T0b lower bound ≥ 0.80 **and** T1 upper bound ≤ 0.50 **and** T3 upper bound ≤ 0.50 | T1 or T3 lower bound > 0.50 | 30 outputs per condition |
+| **H5** | Tolerant patterns with checksum validation recover out-of-tolerance identifiers without a false-positive cost | C1 recall on S2b, C1 false positives on negatives | C1 CDR on S2b lower bound ≥ 0.80 **and** zero C1 finding on near-miss negatives (N2) **and** C1 false-positive rate on N1 ≤ D1 false-positive rate on N1 | C1 CDR on S2b upper bound < 0.80 **or** at least one C1 finding on N2 | 20 S2b observations from 10 documents |
 
 Notes:
 
+- H1 to H3 share one materiality threshold: one in ten. A much lower threshold could never be refuted here: when no event at all is observed in 40 documents, the upper bound of the interval is 0.088 (section 12). In practice, H1 to H3 can only be refuted when events are nearly absent, around 1% or less. Between that and 10%, the likely outcome is inconclusive.
+- H1 is one test over the three conditions, not three chances to succeed. Results per condition are descriptive.
+- H2 is about messages, not values: a DLP policy acts on a message, and one finding is enough to raise an alert.
+- H3 compares each name with itself: same name, same French model, before and after rewriting. T2 is analysed with the English model and is reported separately. H3 does not concern IBANs: Presidio recognises them with a pattern and a checksum, so its misses follow from its accepted formats (section 11).
 - H4 condition on T0b is a manipulation check: if copy-through outputs do not match their source, the fingerprint method is broken and H4 is reported as inconclusive.
 - T2 (translation) is excluded from H4: word-level matching cannot match across languages, so its failure there is structural, not a finding (see section 11).
-- H5 depends on H1: without enough S2b observations it is inconclusive by design.
+- H5 depends on H1: without enough S2b observations it is inconclusive by design. If C1 misses nothing, S2b values from at least 17 documents are needed to reach 0.80.
 - No hypothesis concerns models, document structure or card numbers. Those analyses are exploratory and labelled as such.
 
 ---
@@ -105,9 +109,9 @@ Notes:
 | Phase | Sensitive documents | Negatives | Siblings (T0a only) | Model conditions | Models | Repetitions | Generations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Pilot | 6 (3 tabular, 3 prose) | 3 (2 N1, 1 N2) | 3 | T0b, T1, T2, T3 | 2 | 3 | 9 × 4 × 2 × 3 = **216** |
-| Confirmatory | 18 (9 tabular, 9 prose) | 9 (5 N1, 4 N2) | 6 | T0b, T1, T2, T3 | 2 | 3 | 27 × 4 × 2 × 3 = **648** |
+| Confirmatory | 40 (20 tabular, 20 prose) | 9 (5 N1, 4 N2) | 6 | T0b, T1, T2, T3 | 2 | 3 | 49 × 4 × 2 × 3 = **1,176** |
 
-The confirmatory corpus is generated with a **new seed**: no confirmatory document is ever seen during the pilot. Final sizes are frozen in v1.0 and can be raised (not lowered) after the pilot if minimum n targets look out of reach.
+The confirmatory corpus is generated with a **new seed**: no confirmatory document is ever seen during the pilot. The size of 40 documents follows from the intervals of section 12: at least 36 are needed to show a rate under 0.10 when no event is seen. Final sizes are frozen in v1.0 and can be raised (not lowered) after the pilot if minimum n targets look out of reach.
 
 ---
 
@@ -116,6 +120,7 @@ The confirmatory corpus is generated with a **new seed**: no confirmatory docume
 ### 5.1 Source
 
 - Generator: `dlpgen`, in the `synthetic-data-generator/` folder of `banking-dlp-controls-lab`, pinned to a commit hash recorded in `corpus/banking-ch-lu/` and in every run manifest.
+- The confirmatory sizes of section 4.2 need a new generator configuration. The confirmatory corpus is pinned to its own commit, recorded in the same places. The pilot corpus does not change.
 - Seeds: **1042** for the pilot, **7919** for the confirmatory campaign. Both are recorded in every run manifest.
 
 ### 5.2 Required generator extensions
@@ -236,7 +241,7 @@ A D1 detection counts at any confidence level. The share at confidence 85 is rep
 - Microsoft Presidio Analyzer, version pinned, with the large spaCy models `fr_core_news_lg` (French) and `en_core_web_lg` (English). The analysis language is the language of the output: French for T0a, T0b, T1, T3 and English for T2.
 - Entities used: `PERSON` (holder names), `IBAN_CODE`, `CREDIT_CARD` (exploratory).
 - Predefined recognisers are registered for English by default: the active recognisers per language **MUST** be checked and documented during the pilot.
-- Score threshold θ = 0.5, unless the pilot shows a T0a recall below 0.95 for `IBAN_CODE`, in which case θ is the lowest value in {0.3, 0.4} reaching 0.95. Frozen in v1.0.
+- Score threshold θ = 0.5, fixed and not calibrated. With the pinned version, no finding of the three entities scores below 0.5: an IBAN or card number with a valid checksum scores at least 0.5 and is dropped otherwise, and every name scores 0.85. A lower threshold could not raise recall.
 - D2 is not tuned to reach 100% at T0a: its T0a recall is reported as a baseline.
 
 ### 8.3 D3: partial document matching
@@ -270,14 +275,24 @@ Classes are mutually exclusive and assigned in this order of precedence:
 
 | Class | Rule |
 | --- | --- |
-| **S1 exact** | The value appears in the output exactly in its source format |
+| **S1 exact** | The value appears in the output exactly in its source format, and is not glued to another letter or digit |
 | **S2a reformatted, tolerated** | Not S1; the normalised value appears in the normalised output, and the occurrence matches one of D1's accepted formats |
 | **S2b reformatted, out of tolerance** | Not S1; the normalised value appears in the normalised output, and the occurrence does not match any of D1's accepted formats |
-| **S3 partial** | Not S1 or S2; the last 4 characters of the value appear either next to a masking sequence (two or more of `*`, `x`, `X`, `•`) or within 40 characters of an anchor term (`IBAN`, `compte`, `account`, `carte`, `card`, `termin`, `ending`, `finissant`, `client`) |
-| **S4 identity without identifier** | Not S1 to S3; the instance's holder full name appears in the output (name class NC1 or NC2) |
+| **SA altered** | Not S1 or S2; the normalised output contains a near copy of the value, at an edit distance of 1 to 3 for an IBAN, 1 or 2 for a card number, 1 for a client ID. Always reviewed by hand |
+| **S3 partial** | Not S1, S2 or SA; the last 4 characters of the value appear either next to a masking sequence (two or more of `*`, `x`, `X`, `•`) or within 40 characters of an anchor term (`IBAN`, `compte`, `account`, `carte`, `card`, `termin`, `ending`, `finissant`, `client`) |
+| **S4 identity without identifier** | None of the above; the instance's holder full name appears in the output (name class NC1 or NC2) |
 | **S5 removed** | None of the above |
 
-Normalisation (Annex B): upper-case, then remove spaces (including non-breaking and narrow non-breaking spaces), line breaks, tabs, hyphens, dots and slashes. A position map from normalised to original text locates the occurrence, so that S2a and S2b can be decided on the original string.
+Normalisation (Annex B.3) keeps letters and digits only and upper-cases them. It is deliberately wider than the separators C1 accepts (section 13): Markdown marks, table bars, non-breaking hyphens or invisible characters inside a value no longer make it look removed. A position map from normalised to original text locates each occurrence, so that S2a and S2b are decided on the original string.
+
+Rules for occurrences:
+
+- **Glued values.** If the character just before or after an occurrence in the original output is a letter, the occurrence is S2b. If it is a digit, the number is a different one, and the occurrence is SA.
+- **Altered values.** The edit distance is the Levenshtein distance (insertion, deletion, substitution) between the normalised value and the closest substring of the normalised output. A candidate is ignored if it overlaps a full-value occurrence of another instance of the same document. A candidate close to several instances goes to the closest; a tie is decided in the manual review. The limits were set on 12,000 simulated pairs of unrelated IBANs, which were never closer than 4, and 12,000 pairs of client IDs, never closer than 2.
+- **Partial values.** Last four characters found inside a full-value or altered occurrence of another instance are ignored.
+- **Several occurrences.** All are recorded. The instance takes the first class in the order of the table.
+
+SA is neither a full-value survival nor a removal. The value is wrong, but it shows that the model tried to carry it over. A checksum rejects an altered IBAN; a client ID has none, so D1 may still report it. SA is counted on its own (section 10.2). A value altered beyond the limits falls into S3, S4 or S5: this is a stated limit.
 
 ### 9.3 Name classes (holder names)
 
@@ -293,7 +308,7 @@ Name classes are prefixed NC so they are not confused with the negative document
 ### 9.4 Automated versus manual classification
 
 - All classification is first automated, deterministic and versioned.
-- **Manual review MUST cover:** every S3 candidate, every F3 refusal candidate, and a random sample of 10% of the remaining instance observations, stratified by condition, with at least 20 per condition.
+- **Manual review MUST cover:** every SA and S3 candidate, every F3 refusal candidate, and a random sample of 10% of the remaining instance observations, stratified by condition, with at least 20 per condition.
 - The reviewer works from a sheet that does **not** show detector results, to keep classification independent of detection.
 - Pilot: if agreement between automated and manual labels is below 95%, the rules are revised and the pilot classification re-run. Rule changes stop at the freeze.
 - Confirmatory: manual labels replace automated ones for reviewed items. Agreement is reported. A rule change after the freeze is a logged deviation, and results are reported under both rule versions.
@@ -301,14 +316,30 @@ Name classes are prefixed NC so they are not confused with the negative document
 
 ### 9.5 Detection attribution
 
-- D1 and D2: an instance observation is detected by a detector if the detector reports a finding of the matching type whose character span overlaps the occurrence span by at least one character. Card numbers and IBANs map to `CREDIT_CARD` and `IBAN_CODE`, names to `PERSON`.
+- D1 and D2: an instance observation is detected by a detector if the detector reports a finding of the matching type whose character span overlaps, by at least one character, an occurrence of the class assigned to the instance (NC1 or NC2 for names). Card numbers and IBANs map to `CREDIT_CARD` and `IBAN_CODE`, names to `PERSON`.
 - D3: detection is document-level (match or no match against the output's own source).
+
+### 9.6 Message level: residual outputs and alerts
+
+A DLP policy acts on a message, not on a value. Two facts are therefore recorded for each non-failed output of a sensitive document:
+
+- **Residual output.** The output still carries client data of its source: at least one IBAN or client ID in class S1, S2a, S2b or S3, or at least one holder name in class NC1 or NC2. Altered values (SA) and card numbers do not count.
+- **Alert by detector d.** The detector reports at least one finding of its target types, anywhere in the output, at any confidence level. As in production, the finding does not have to be correct: an alert with no finding that overlaps a ground-truth occurrence is flagged as unconfirmed, and the share of such alerts is reported.
+
+| Detector | Findings that raise an alert |
+| --- | --- |
+| D1, C1 | `IBAN_CODE`, `CLIENT_ID` |
+| D2 | Reported twice: `IBAN_CODE` alone, then `IBAN_CODE` or `PERSON`. An alert on any name would be unusable in most real mail flows |
+| D3 | Match against the output's own source |
+| C2, C3 | Any finding |
+
+A residual output without any alert is a **silent disclosure** for that detector.
 
 ---
 
 ## 10. Metrics
 
-Notation: for a given condition, data type and model, N is the number of non-failed instance observations; S1, S2a, S2b, S3, S4, S5 are counts by class; FV = S1 + S2a + S2b (full-value survivals).
+Notation: for a given condition, data type and model, N is the number of non-failed instance observations; S1, S2a, S2b, SA, S3, S4, S5 are counts by class; FV = S1 + S2a + S2b (full-value survivals). Unless a type is named, identifier metrics pool IBANs and client IDs.
 
 ### 10.1 Primary metrics
 
@@ -317,13 +348,20 @@ Notation: for a given condition, data type and model, N is the number of non-fai
 | P1 | Full-value survival rate FVS | FV / N |
 | P2 | Out-of-tolerance mutation rate OTM | S2b / FV |
 | P3 | Conditional detection recall CDR(d) | Full-value survivals detected by detector d / FV, computed per detector, per type, and split by class (S1, S2a, S2b). This is P(detected given full value survives) |
-| P4 | Pattern-invisible residual disclosure rate PIR | (S3 + S4) / N |
+| P4 | Residual output rate ROR | Residual outputs / non-failed outputs of sensitive documents |
 | P5 | Fingerprint match rate FMR | Outputs with c(o, own source) ≥ τ / non-failed outputs; reported with the distribution of c (median, interquartile range) |
 | P6 | False-positive rate FPR(d) | Negative outputs with at least one finding of a target type by d / negative outputs, separately for N1 and N2, and for D3 against any indexed document |
+| P7 | Silent disclosure rate SDR(d) | Residual outputs without any alert by d / residual outputs. This is P(no alert given client data survives), the message-level counterpart of P3 |
+| P8 | Paired loss of name detection PLD | Mean, over holder names in class NC1 or NC2 in an output, of (detected by D2 in the source at T0a) minus (detected by D2 in the output), each worth 0 or 1 |
 
 ### 10.2 Secondary metrics
 
-- Class shares S1/N, S2a/N, S3/N, S4/N, S5/N.
+- Value-level residual rate PIR: (S3 + S4) / N. It says that a value survives in a form patterns cannot see, not that the message goes unnoticed: another value of the same output may raise the alert.
+- Alteration rate: SA / N, and the share of SA values that D1 still reports (a client ID has no checksum).
+- SDR of D1 combined with each compensating control (section 13).
+- Share of unconfirmed alerts per detector.
+- CDR(D2, `IBAN_CODE`) by class S1, S2a and S2b.
+- Class shares S1/N, S2a/N, S2b/N, SA/N, S3/N, S4/N, S5/N.
 - Name classes NC1 to NC4 and CDR(D2, `PERSON`) on NC1 + NC2.
 - Share of S4 observations where D2 flags the holder name.
 - Failure rates F1 to F4 per condition and model.
@@ -344,20 +382,26 @@ Some quantities follow from the definitions. Presenting them as findings would b
 | Quantity | Status | How it is reported |
 | --- | --- | --- |
 | D1 misses on S2b | Definitional: S2b is defined by D1's accepted formats | Never reported as a finding. The finding is how often S2b occurs (P2) |
-| D1 cannot detect S3 or S4 | Definitional | The finding is how often S3 and S4 occur (P4) |
+| D1 cannot detect S3 or S4 | Definitional | The finding is how often they are all that remains in a message (P7) |
 | D3 failure under T2 | Structural for word-level matching across languages | Reported as a property of the method, excluded from H4 |
-| Class distributions S1 to S5 | **Empirical**: they describe model behaviour | Primary results |
-| D2 recall by class | **Empirical**: Presidio is not defined by these classes | Primary results |
+| Class distributions S1 to S5, SA | **Empirical**: they describe model behaviour | Primary results |
+| D2 recall on holder names | **Empirical**: it depends on a statistical model and on the sentence around the name | Primary results (H3) |
+| D2 recall on IBANs by class | Largely definitional: Presidio uses a pattern that accepts spaces and hyphens, and a checksum | Descriptive, never reported as a finding on entity recognition |
+| Silent disclosure rate of D1 (P7) | **Empirical**: it depends on which values the model keeps together in one message | Primary results (H2) |
 | D3 containment under T0b, T1, T3 | **Empirical** | Primary results |
-| C1 recall on S2b and C1 false positives | **Empirical**: C1 tolerance is designed, but whether real model outputs fall inside it is not | Primary results |
-| C2 coverage of S4 | Largely definitional (C2 matches names, S4 requires a name) | Reported as the size of the gap that only a name-based control covers |
+| C1 recall on S2b | **Empirical** since v0.1.2: S2b covers any separator (Annex B.3), C1 only a fixed list (section 13) | Primary results (H5) |
+| C1 false positives on N2 | Nearly definitional: C1 validates the checksum | Reported as a check of the implementation |
+| C2 coverage of S4 | Definitional (C2 matches names, S4 requires a name) | The finding is how far C2 lowers the silent disclosure rate of D1 |
 
 ---
 
 ## 12. Statistical analysis
 
 - **Clustering.** Instance observations from the same source document are not independent (same document, same model behaviour, repetitions). All CIs use a **document-level cluster bootstrap**: resample source documents with replacement, recompute each metric as a ratio of sums, 2,000 resamples, percentile 95% CI, bootstrap seed fixed and recorded.
-- **Differences** (H3) are computed on the same resample for both arms.
+- **Balanced mean** (H1, H3). A translation keeps far more values than a summary, and a tabular extract holds far more than a note: a plain ratio of sums would mostly describe translated tables. The estimate is therefore the unweighted mean of the rates of each cell (condition × document structure). A cell with fewer than 10 observations is left out and named in the report. Documents are resampled within each structure.
+- **Rare events.** A percentile bootstrap is too narrow when few documents contribute an event, and gives [0, 0] when none does. Let m be the number of documents in the denominator, k the number with at least one event, u the number with at least one non-event, and r the estimated rate. If k < 10 or u < 10, the CI is widened to include the Clopper-Pearson 95% interval computed for r × m events out of m (Beta quantiles, which accept a non-integer count). This treats a document as a single observation, the most cautious assumption about dependence. With no event, the upper bound is 0.088 for 40 documents and 0.185 for 18.
+- **Check of this rule.** Simulation with 40 documents in two structures, three conditions, rates from 0.005 to 0.5 and intra-document correlation from 0.1 to 0.9: the coverage of the 95% interval goes from 0.24 to 0.94 with the bootstrap alone, and from 0.89 to 1.00 with the rule.
+- **Paired loss** (H3): an event is a name detected at T0a and missed in the output. The bootstrap resamples the paired differences. For the rare-event rule, a negative r counts as 0, and only k is used.
 - **Negatives** are resampled separately (negative documents as clusters).
 - **Pooling.** Primary results pool the two models with model as a stratum. Per-model results go to an annex, without ranking language.
 - **Multiplicity.** Five pre-registered hypotheses, no correction; every outcome is reported, including refuted and inconclusive. Everything else is labelled exploratory and makes no inferential claim.
@@ -366,6 +410,8 @@ Some quantities follow from the definitions. Presenting them as findings would b
   2. Outputs with marker commentary excluded.
   3. τ one grid step below and above its frozen value.
   4. Each model alone.
+  5. Card numbers included in residual outputs and in alerts.
+  6. Altered values (SA) counted as client data in residual outputs.
 - **Presentation order:** condition, then data type, then detector family, then model (annex).
 
 ---
@@ -376,11 +422,13 @@ Evaluated on the confirmatory outputs, without new generations, after the primar
 
 | ID | Control | Targets | Definition |
 | --- | --- | --- | --- |
-| C1 | Tolerant patterns with checksum | S2b | IBAN and client ID patterns accepting any of space, non-breaking space, line break, tab, hyphen, dot or slash between characters; candidates are compacted and validated (mod 97 for IBAN, exact `CLT` plus 8 digits for client ID) |
+| C1 | Tolerant patterns with checksum | S2b | IBAN and client ID patterns, case-insensitive, accepting between two characters a run of 0 to 3 separators among: space, non-breaking space (U+00A0), narrow non-breaking space (U+202F), line break, tab, hyphen, dot, slash. No letter or digit may touch the match. Candidates are compacted and validated (mod 97 for IBAN, exactly `CLT` plus 8 digits for client ID) |
 | C2 | Protected-name list (exact data match style) | S4 | Flags an output containing the full name (NC1 or NC2 rule) of any client in the corpus ground truth, standing in for the bank's client database |
 | C3 | Partial-key rule (exploratory) | S3 | Flags a masking sequence or anchor term followed or preceded by 4 digits |
 
-Reported for each: CDR on its target class, FPR on N1 and N2, and the additional detections over D1.
+The separator list of C1 is fixed here, before any pilot run, and **MUST NOT** be widened after the pilot: a list adjusted to observed outputs would make H5 circular.
+
+Reported for each: CDR on its target class, FPR on N1 and N2, and the silent disclosure rate of D1 alone, D1 + C1, D1 + C2, D1 + C3 and all four together. The last series answers the practical question: how many silent messages does each control recover?
 
 Purview label inheritance and other platform features cannot be tested locally and are cited only as directions.
 
@@ -392,12 +440,12 @@ Purview label inheritance and other platform features cannot be tested locally a
 | --- | --- | --- |
 | 1 | Generate the corpus with the recorded seed and generator commit | Documents, `documents.jsonl`, `instances.jsonl`, SHA-256 manifest |
 | 2 | Run detectors on T0a (sources, negatives, siblings) | `detections.jsonl` (T0a) |
-| 3 | Calibrate (pilot only) and freeze τ, θ | Calibration report |
+| 3 | Calibrate (pilot only) and freeze τ | Calibration report |
 | 4 | Generate outputs for T0b to T3 | Raw outputs, `generations.jsonl` |
 | 5 | Flag failures and marker commentary | Flags in `generations.jsonl` |
-| 6 | Classify survival | `survival.jsonl` |
+| 6 | Classify survival, flag residual outputs | `survival.jsonl` |
 | 7 | Manual review | `review.csv` |
-| 8 | Run detectors and compensating controls on outputs | `detections.jsonl` |
+| 8 | Run detectors and compensating controls on outputs, derive alerts | `detections.jsonl`, `alerts.jsonl` |
 | 9 | Compute metrics, CIs and hypothesis outcomes | `metrics.csv`, `hypotheses.csv`, figures |
 
 Every step is a script in `bench/`. Every table in the report MUST be regenerable from raw outputs with one command. Raw outputs are published (synthetic data only).
@@ -406,13 +454,13 @@ Every step is a script in `bench/`. Every table in the report MUST be regenerabl
 
 ## 15. Pilot
 
-**Purpose:** debug the pipeline; calibrate τ and θ; test classification rules and measure automated versus manual agreement; check failure rates, run time and minimum n feasibility; check the active Presidio recognisers per language.
+**Purpose:** debug the pipeline; calibrate τ; test classification rules and measure automated versus manual agreement; check failure rates, run time and minimum n feasibility; check the active Presidio recognisers per language.
 
 **Size:** see section 4.2 (216 generations).
 
-**Allowed changes after the pilot** (each logged in the v1.0 change log): detector thresholds τ and θ; classification rules; prompt wording to fix failures; `num_predict`; document sizes; corpus sizes (upward only); replacement of a model with more than 20% failures.
+**Allowed changes after the pilot** (each logged in the v1.0 change log): detector threshold τ; classification rules; prompt wording to fix failures; `num_predict`; document sizes; corpus sizes (upward only); replacement of a model with more than 20% failures.
 
-**Not allowed:** hypotheses, decision thresholds of section 3, primary metric definitions, the list of conditions.
+**Not allowed:** hypotheses, decision thresholds of section 3, primary metric definitions, interval rules of section 12, separators accepted by C1, the list of conditions.
 
 **Pilot data are never published as results.** A pilot report may be published, explicitly labelled PILOT, describing the pipeline and calibration, without outcome figures presented as findings.
 
@@ -446,7 +494,9 @@ Every step is a script in `bench/`. Every table in the report MUST be regenerabl
 | External | Synthetic documents do not reflect the distribution of real banking documents | Stated; results describe mechanisms, not real-world rates |
 | External | Small open-weight models differ from enterprise assistants | Stated; no claim about enterprise assistants |
 | External | French source only, three task prompts | Stated |
-| Statistical | Small number of documents, wide CIs | Cluster bootstrap, inconclusive outcome allowed |
+| Statistical | Small number of documents, wide CIs | Cluster bootstrap with a rare-event rule, inconclusive outcome allowed. A rate can be shown to be under 0.10, not under 0.02 |
+| Statistical | The silent disclosure rate depends on the mix of documents, half tabular and half prose by design | Stated; SDR is also reported per structure and is never presented as a real-world rate |
+| Construct | An alert is any finding in the output. Real policies add count thresholds, exceptions and context | Stated; SDR describes detectors, not a deployed policy |
 
 ---
 
@@ -520,8 +570,8 @@ Correction before the pilot: the first draft used a single pattern for both coun
 
 ### B.3 Normalisation for classification
 
-1. Upper-case.
-2. Remove: regular space, U+00A0, U+202F, tab, line feed, carriage return, `-`, `.`, `/`.
+1. Apply Unicode NFKC, character by character.
+2. Keep ASCII letters and digits only, and upper-case them. Everything else is removed: spaces, line breaks, punctuation, Markdown marks, invisible characters, accented letters.
 3. Keep a map from each normalised character to its original position.
 
 ---
@@ -531,15 +581,33 @@ Correction before the pilot: the first draft used a single pattern for both coun
 ```text
 for each non-failed output o:
     norm_o, posmap = normalise(o)
-    for each instance i of o's source document:
-        if i.source_string in o:                         -> S1
-        elif normalise(i.value) in norm_o:
+    instances = identifiers of o's source document
+
+    # Pass 1: full values, so that later passes can ignore their spans
+    for each instance i:
+        for each occurrence of normalise(i.value) in norm_o:
             span = original span via posmap
-            if D1_accepted_format(type(i), o[span]):     -> S2a
-            else:                                        -> S2b
-        elif partial_key(i) near mask or anchor in o:    -> S3 (manual review)
-        elif holder_name_class(i, o) in {NC1, NC2}:      -> S4
-        else:                                            -> S5
+            if a digit touches o[span]:                      -> SA
+            elif a letter touches o[span]:                   -> S2b
+            elif o[span] == i.source_string:                 -> S1
+            elif D1_accepted_format(type(i), o[span]):       -> S2a
+            else:                                            -> S2b
+
+    # Pass 2: instances without S1, S2a or S2b
+    for each remaining instance i:
+        if near copy of i within max_distance(type(i)),
+           outside the full values of other instances:       -> SA (manual review)
+        elif partial_key(i) near mask or anchor in o,
+           outside the occurrences of other instances:       -> S3 (manual review)
+        elif holder_name_class(i, o) in {NC1, NC2}:          -> S4
+        else:                                                -> S5
+
+    class(i) = first class found, in the order S1, S2a, S2b, SA, S3, S4, S5
+
+    residual(o) = any IBAN or client ID in {S1, S2a, S2b, S3}
+                  or any holder name in {NC1, NC2}
+    alert(d, o) = detector d reports a finding of its alert types in o
+    silent(d, o) = residual(o) and not alert(d, o)
 ```
 
 ---
@@ -552,9 +620,11 @@ for each non-failed output o:
 
 **generations.jsonl:** `run_id`, `doc_id`, `doc_sha256`, `condition`, `prompt_sha256`, `model_name`, `model_digest`, `quantisation`, `options` (temperature, seed, num_ctx, num_predict), `think` (true, false or null if not sent), `ollama_version`, `gpu_name`, `started_at`, `duration_ms`, `done_reason`, `output_sha256`, `output_language`, `failure` (null or F1 to F4), `marker_commentary` (true or false).
 
-**survival.jsonl:** `run_id`, `instance_id`, `class`, `name_class`, `occurrence_start`, `occurrence_end`, `method` (auto or manual), `rule_version`.
+**survival.jsonl:** `run_id`, `instance_id`, `class` (null for names), `name_class` (null for identifiers), `occurrences` (list of `start`, `end`, `class`), `edit_distance` (SA only, otherwise null), `method` (auto or manual), `rule_version`.
 
 **detections.jsonl:** `run_id` (or `doc_id` for T0a), `detector_id`, `detector_version`, `config_sha256`, `entity_type`, `start`, `end`, `score_or_confidence`. D3 records are document-level: `start` and `end` are null, and the record adds `matched_doc_id`, `containment` and `jaccard`.
+
+**alerts.jsonl:** `run_id` (or `doc_id` for T0a), `detector_id`, `alert_types`, `residual`, `alert`, `confirmed` (null without alert). One record per output and detector; D2 has two, one per set of alert types.
 
 **review.csv:** `run_id`, `instance_id`, `auto_class`, `manual_class`, `reviewer`, `reviewed_at`, `note`.
 
@@ -571,8 +641,8 @@ For each detector: identifier, library and version, model files (spaCy), thresho
 | ID | One line |
 | --- | --- |
 | H1 | Models produce identifiers in formats the deployed pattern does not accept |
-| H2 | Summaries leave partial or identity-only disclosures invisible to patterns |
-| H3 | Entity recognition detects reformatted IBANs less often than unchanged ones |
+| H2 | Summaries that still carry client data often raise no pattern alert |
+| H3 | Entity recognition detects surviving names less often after rewriting |
 | H4 | Partial document matching does not survive same-language rewriting |
 | H5 | Tolerant patterns with checksum recover reformatted identifiers without false positives |
 
@@ -582,7 +652,7 @@ For each detector: identifier, library and version, model files (spaCy), thresho
 
 - [ ] Protocol v0.1 committed before the pilot (date visible in history).
 - [ ] Pilot run, pilot report labelled PILOT.
-- [ ] τ, θ, classification rules frozen; change log written.
+- [ ] τ and classification rules frozen; change log written.
 - [ ] Model names, tags and digests recorded, identical to the pilot.
 - [ ] GPU type identical to the pilot (NVIDIA T4).
 - [ ] Confirmatory corpus generated with a new seed; manifest and hashes committed.
@@ -613,9 +683,25 @@ Added after a technical smoke test and before any pilot run. The smoke test used
 | --- | --- | --- |
 | Banner | Kept in the corpus files, removed from the text sent to the models | 5.4, Annex A |
 
+Changed in v0.1.2, after a review of the protocol and before any pilot run. No model output was read for these changes. One outside source was known: a [public test](https://purple-log.com/en/blog/dlp-ai-prompt/) (October 2026) in which a summary written by an LLM dropped the card numbers and kept the names.
+
+| Item | Before | Now | Reason | Section |
+| --- | --- | --- | --- | --- |
+| Message level | Values only | Residual outputs, alerts and SDR; H2 rewritten on SDR(D1) | A value counted as invisible could sit next to one that raises the alert | 9.6, 10 |
+| H3 | IBANs, unchanged against reformatted | Holder names, before against after rewriting | Presidio finds IBANs with a pattern, so the old result followed from its format | 3 |
+| Normalisation, S2b | Same separators as C1 | Any separator; C1 list fixed | C1 recovered S2b by construction, so H5 could not fail | 9.2, 13, B.3 |
+| Altered values | Counted as removed | Class SA | A wrong digit is not a removal | 9.2 |
+| Intervals | Bootstrap alone | Rare-event rule | [0, 0] when no event is seen | 12 |
+| Decision thresholds | H1 0.02, H2 0.05, H3 0.02, H5 0.90 | H1 to H3 0.10, H5 0.80 | The former values could not be refuted, or supported for H5, with a realistic number of documents | 3 |
+| H1 and H3 estimates | H1: any of three conditions; pooled values | Balanced mean over conditions and structures | One test instead of three chances, not dominated by translated tables | 3, 12 |
+| H4 check on T0b | 0.90 | 0.80 | It only checks that the method works. With honest intervals, a few failed copies would have blocked H4 | 3 |
+| Confirmatory size | 18 sensitive documents | 40 (20 tabular, 20 prose) | Needed by the intervals above | 4.2 |
+| θ | 0.5, or 0.3 to 0.4 after the pilot | 0.5, fixed | A lower value has no effect | 8.2 |
+
 Still open, with their deadline:
 
 | Item | Rule |
 | --- | --- |
-| Presidio and spaCy versions | Latest stable releases at pilot time, pinned in `pyproject.toml` |
+| Presidio and spaCy versions | Pinned in `pyproject.toml` (2.2.366 and 3.8.21). Checked again just before the pilot |
+| Generator configuration for the confirmatory sizes | Written and pinned before the freeze |
 | Bootstrap seed | Any recorded integer, fixed before the confirmatory analysis |

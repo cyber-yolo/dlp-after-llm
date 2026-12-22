@@ -8,14 +8,14 @@ Swiss and Luxembourg banking data: IBAN CH and LU, client ID `CLT-########`, hol
 | --- | --- |
 | Repository | [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab), folder `synthetic-data-generator/` |
 | Commit | `1c9d835d36068fc13df3b3d4d49d98546a5181ef` (`dlpgen` 0.6.0) |
-| Configuration | `config.bench.yaml` at that commit: seeds and sizes of both phases |
+| Configuration | `config.bench.yaml` at that commit: seed and sizes of the pilot. Its confirmatory sizes are outdated since protocol v0.1.2 |
 
 ## Phases
 
 | Phase | Seed | Sensitive | Negatives | Siblings | State |
 | --- | --- | --- | --- | --- | --- |
 | PILOT | 1042 | 6 (3 tabular, 3 prose) | 3 (2 N1, 1 N2) | 3 (1 tabular, 2 prose) | Generated, in [`pilot/`](pilot/). Pilot data are never published as results |
-| Confirmatory | 7919 | 18 (9 tabular, 9 prose) | 9 (5 N1, 4 N2) | 6 (3 tabular, 3 prose) | Not generated: not before the freeze |
+| Confirmatory | 7919 | 40 (20 tabular, 20 prose) | 9 (5 N1, 4 N2) | 6 (3 tabular, 3 prose) | Not generated: not before the freeze. These sizes need a new generator configuration, pinned to its own commit |
 
 `pilot/` holds `documents.jsonl`, `instances.jsonl` (111 values) and `manifest.json`, with the SHA-256 of every file. The documents themselves are rebuilt from the generator:
 

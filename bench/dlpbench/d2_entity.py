@@ -11,12 +11,11 @@ Two properties of the pinned Presidio release matter when reading scores:
   context word is near.
 - spaCy gives no confidence, so Presidio scores every name 0.85.
 
-No finding therefore scores below 0.5, and the lower thresholds that protocol
-section 8.2 allows cannot raise recall.
+No finding therefore scores below 0.5. The threshold is fixed at that value and is
+not calibrated: a lower one could not raise recall.
 """
 
 import hashlib
-from collections.abc import Iterable
 from dataclasses import dataclass
 from importlib.metadata import version
 
@@ -33,9 +32,7 @@ ENTITIES = (PERSON, IBAN_CODE, CREDIT_CARD)
 # Language of the analysed text: French for T0a, T0b, T1 and T3, English for T2.
 MODELS = {"fr": "fr_core_news_lg", "en": "en_core_web_lg"}
 
-INITIAL_THRESHOLD = 0.5
-FALLBACK_THRESHOLDS = (0.3, 0.4)
-TARGET_IBAN_RECALL = 0.95
+THRESHOLD = 0.5
 
 
 @dataclass(frozen=True)
@@ -87,7 +84,7 @@ def build_analyzer() -> AnalyzerEngine:
 
 
 def detect(
-    analyzer: AnalyzerEngine, text: str, language: str, threshold: float
+    analyzer: AnalyzerEngine, text: str, language: str, threshold: float = THRESHOLD
 ) -> list[ScoredFinding]:
     """Return the findings that score at least `threshold`, in text order."""
     if language not in MODELS:
@@ -103,24 +100,7 @@ def detect(
     )
 
 
-def calibrate_threshold(iban_scores: Iterable[float]) -> float | None:
-    """Apply the threshold rule of protocol section 8.2 to the pilot at T0a.
-
-    `iban_scores` holds one score per ground-truth IBAN: the best score among the
-    IBAN findings that overlap it, or 0 if there is none. None means that no
-    allowed threshold reaches the target recall, a case the protocol leaves open.
-    """
-    scores = list(iban_scores)
-    if not scores:
-        raise ValueError("calibration needs at least one IBAN")
-    for threshold in (INITIAL_THRESHOLD, *FALLBACK_THRESHOLDS):
-        detected = sum(score >= threshold for score in scores)
-        if detected / len(scores) >= TARGET_IBAN_RECALL:
-            return threshold
-    return None
-
-
-def configuration(analyzer: AnalyzerEngine, threshold: float) -> dict:
+def configuration(analyzer: AnalyzerEngine, threshold: float = THRESHOLD) -> dict:
     """Return the D2 part of the configuration record (protocol Annex E)."""
     return {
         "detector_id": "D2",
