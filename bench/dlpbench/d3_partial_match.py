@@ -122,5 +122,10 @@ def calibrate_threshold(
     ]
     if not scores:
         raise ValueError("calibration needs unprotected texts and an index")
+    return lowest_separating_threshold(scores)
+
+
+def lowest_separating_threshold(scores: Iterable[float]) -> float | None:
+    """Return the lowest candidate threshold above every score, or None."""
     highest = max(scores)
     return next((t for t in CANDIDATE_THRESHOLDS if highest < t), None)
