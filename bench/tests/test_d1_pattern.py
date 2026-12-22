@@ -59,7 +59,7 @@ def test_iban_recall_on_generated_values():
 @pytest.mark.parametrize("layout", [str, grouped], ids=["compact", "grouped"])
 @pytest.mark.parametrize("word", ["a", "au", "sur", "pour", "compte", "2026"])
 def test_iban_followed_by_a_word(iban, layout, word):
-    # The Annex B.2 pattern misses a grouped LU IBAN before a word of 1 to 4 letters.
+    # An optional last group must not swallow a short word after a grouped LU IBAN.
     value = layout(iban)
     assert spans(f"{value} {word} suite", IBAN_CODE) == [value]
 

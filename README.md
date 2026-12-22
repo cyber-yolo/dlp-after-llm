@@ -4,7 +4,7 @@
 
 **Open benchmark of DLP detection resilience after LLM transformations.**
 
-When an employee asks an approved AI assistant to summarise, translate or rewrite a client file, do detectors representative of DLP detection families still see the IBANs, client IDs and client names that come out? This benchmark measures it on a synthetic Swiss and Luxembourg banking corpus, with locally run open-weight models, and separates two questions: does the sensitive value survive the rewrite, and if it does, is it still detected?
+When an employee asks an approved AI assistant to summarise, translate or rewrite a client file, do detectors representative of DLP detection families still see the IBANs, client IDs and client names that come out? This benchmark measures it on a synthetic Swiss and Luxembourg banking corpus, with open-weight models run through Ollama, and separates two questions: does the sensitive value survive the rewrite, and if it does, is it still detected?
 
 ## Status
 

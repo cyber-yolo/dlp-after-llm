@@ -27,9 +27,9 @@ class Finding:
 
 
 # Compact, or groups of four separated by exactly one space. One branch per
-# country, so the length is part of the pattern. The single pattern of Annex B.2
-# has an optional last group that also swallows a short word after a grouped LU
-# IBAN ("LU.. .... .... .... .... sur"), and the length check then rejects it.
+# country, so the length is part of the pattern (protocol Annex B.2). A single
+# pattern with an optional last group would also swallow a short word after a
+# grouped LU IBAN ("LU.. .... .... .... .... sur") and miss the value.
 #
 # re.ASCII keeps IGNORECASE and \d from accepting non-ASCII letters and digits.
 IBAN_PATTERN = re.compile(
