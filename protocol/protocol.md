@@ -9,7 +9,7 @@
 | Data | Synthetic only. No real customer, employee, account or document data |
 | Licence | CC BY 4.0 |
 
-Conventions: **MUST** is binding once frozen. **SHOULD** is the default unless a deviation is logged. `TO DECIDE` marks a choice the author must make before the pilot (Annex H lists them all).
+Conventions: **MUST** is binding once frozen. **SHOULD** is the default unless a deviation is logged. Annex H lists the choices made before the pilot and the few still open.
 
 ---
 
@@ -32,7 +32,7 @@ Secondary questions:
 - One sector profile: `banking-ch-lu` (Swiss and Luxembourg banking data).
 - Source documents in **French**, two structures: tabular extracts and prose client notes.
 - Four model conditions (copy-through, summary, translation French to English, e-mail to an external provider) and one no-model control.
-- Two locally run open-weight models.
+- Two open-weight models, run by the author through Ollama rather than called through a vendor API.
 - Three detector families: pattern with checksum, entity recognition, partial document matching.
 - Three compensating measures evaluated on the same outputs.
 
@@ -116,7 +116,7 @@ The confirmatory corpus is generated with a **new seed**: no confirmatory docume
 ### 5.1 Source
 
 - Generator: `dlpgen`, in the `synthetic-data-generator/` folder of `banking-dlp-controls-lab`, pinned to a commit hash recorded in `corpus/banking-ch-lu/` and in every run manifest.
-- Seeds: pilot seed and confirmatory seed recorded; values `TO DECIDE`.
+- Seeds: **1042** for the pilot, **7919** for the confirmatory campaign. Both are recorded in every run manifest.
 
 ### 5.2 Required generator extensions
 
@@ -177,25 +177,37 @@ Prompt rules (MUST):
 4. Runs entirely on an 8 GB GPU at 4-bit or 5-bit quantisation with an 8,192-token context.
 5. Licence allows running and publishing benchmark results.
 
-Model names: `TO DECIDE`. Recorded for each: name, tag, digest reported by the Ollama API, quantisation, licence, size.
+Selected models:
+
+| ID | Model | Developer | Ollama tag | Parameters | Quantisation | Size | Licence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M1 | Ministral 3 8B Instruct | Mistral AI | [`ministral-3:8b`](https://registry.ollama.ai/library/ministral-3:8b) | 8.9 billion | Q4_K_M | 6.0 GB | Apache 2.0 |
+| M2 | Qwen3 8B | Alibaba (Qwen team) | [`qwen3:8b`](https://registry.ollama.ai/library/qwen3:8b) | 8.2 billion | Q4_K_M | 5.2 GB | Apache 2.0 |
+
+The [Ministral 3 model card](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512) lists French explicitly. The [Qwen3 model card](https://huggingface.co/Qwen/Qwen3-8B) states support for more than 100 languages and dialects. Criterion 4 has not been measured yet: memory use at 8,192 tokens is recorded for both models during the pilot. The criterion is kept although the runs use a larger GPU (section 7.2), so that the benchmark can be repeated on consumer hardware.
+
+Recorded for each: name, tag, digest reported by the Ollama API, quantisation, licence, size. A tag can be republished with different content, so the digest identifies the model: the pilot and the confirmatory campaign **MUST** use the same digest for each model.
 
 ### 7.2 Runtime
 
 | Parameter | Value |
 | --- | --- |
 | Runtime | Ollama, version recorded |
-| `temperature` | 0.7 (`TO DECIDE`; rationale: typical chat default, so that repetitions measure ordinary variation) |
+| `temperature` | 0.7 for both models, set explicitly. Rationale: repetitions must show ordinary variation, and 0.7 is the value the Qwen3 model card suggests without thinking. It overrides the 0.15 packaged with `ministral-3:8b`, and Mistral AI recommends less than 0.1 for production use (section 17) |
 | `seed` | 1, 2, 3 for repetitions r1, r2, r3 |
 | `num_ctx` | 8192 |
 | `num_predict` | 2048 |
+| Thinking | Off: requests to M2 set `"think": false`. M1 is the instruct variant, not the reasoning one. Reasoning text would consume `num_predict` and is not part of the output a user sends |
 | Other sampling parameters | Model defaults, recorded |
-| Hardware | RTX 3060 Ti 8 GB, Ryzen 7 5800X; GPU driver, operating system and RAM recorded |
+| Hardware | Kaggle notebook with an NVIDIA T4 GPU (16 GB). Each model runs entirely on a single T4, even if the notebook offers two. GPU model, driver, operating system image, CPU and RAM recorded for every session |
+
+The pilot and the confirmatory campaign **MUST** use the same GPU type. If Kaggle stops offering the T4 between the two, the runtime is requalified by a new pilot before the freeze, or the change is logged as a deviation after it.
 
 GPU inference is not guaranteed to be bit-for-bit reproducible even with a fixed seed. The benchmark claims **statistical** reproducibility, and publishes every raw output with its SHA-256.
 
 ### 7.3 Failure handling
 
-An output is flagged as failed (class F) if it is empty (F1), truncated by `num_predict` (F2, `done_reason` equals `length`), a refusal (F3, keyword heuristic confirmed manually), or in the wrong language (F4: T2 not in English, other conditions not in French, by a pinned language identification library). Failed outputs are excluded from survival denominators and reported separately. A model with more than 20% failed outputs in the pilot is replaced before the freeze.
+An output is flagged as failed (class F) if it is empty (F1), truncated by `num_predict` (F2, `done_reason` equals `length`), a refusal (F3, keyword heuristic confirmed manually), or in the wrong language (F4: T2 not in English, other conditions not in French, by [Lingua](https://pypi.org/project/lingua-language-detector) 2.2.0, which runs offline; its configuration is recorded). Failed outputs are excluded from survival denominators and reported separately. A model with more than 20% failed outputs in the pilot is replaced before the freeze.
 
 ---
 
@@ -217,7 +229,7 @@ A D1 detection counts at any confidence level. The share at confidence 85 is rep
 
 ### 8.2 D2: entity recognition
 
-- Microsoft Presidio Analyzer, version pinned, with spaCy models for French and English (`TO DECIDE` model sizes). The analysis language is the language of the output: French for T0a, T0b, T1, T3 and English for T2.
+- Microsoft Presidio Analyzer, version pinned, with the large spaCy models `fr_core_news_lg` (French) and `en_core_web_lg` (English). The analysis language is the language of the output: French for T0a, T0b, T1, T3 and English for T2.
 - Entities used: `PERSON` (holder names), `IBAN_CODE`, `CREDIT_CARD` (exploratory).
 - Predefined recognisers are registered for English by default: the active recognisers per language **MUST** be checked and documented during the pilot.
 - Score threshold θ = 0.5, unless the pilot shows a T0a recall below 0.95 for `IBAN_CODE`, in which case θ is the lowest value in {0.3, 0.4} reaching 0.95. Frozen in v1.0.
@@ -420,12 +432,14 @@ Every step is a script in `bench/`. Every table in the report MUST be regenerabl
 | Internal | Synthetic markers change model behaviour | Marker commentary flag, sensitivity analysis |
 | Internal | Non-deterministic inference | Three repetitions, instability metric, statistical reproducibility claim only |
 | Internal | Prompt choice shapes results | Neutral prompts, published templates, changes only to fix failures |
+| Internal | Temperature 0.7 is far above the setting Mistral AI recommends for M1, which may increase its reformatting | Stated; same temperature for both models, per-model results in annex |
+| Internal | Hosted notebook: the provider can change the image, driver or GPU offer | Same GPU type for both phases, environment recorded per session, model digests checked |
 | Construct | Detectors are approximations of DLP families, not products | Stated in title, README and every claim |
 | Construct | S4 is a narrow proxy for semantic disclosure (only full names) | Stated; broader semantic disclosure is not measured |
 | Construct | Containment is not Indexed Document Matching | Stated |
 | Construct | D1's client ID context keywords are partly English | Reported (confidence 85 share) |
 | External | Synthetic documents do not reflect the distribution of real banking documents | Stated; results describe mechanisms, not real-world rates |
-| External | Small local models differ from enterprise assistants | Stated; no claim about enterprise assistants |
+| External | Small open-weight models differ from enterprise assistants | Stated; no claim about enterprise assistants |
 | External | French source only, three task prompts | Stated |
 | Statistical | Small number of documents, wide CIs | Cluster bootstrap, inconclusive outcome allowed |
 
@@ -472,7 +486,7 @@ Message format: `{instruction}` + blank line + `---` + newline + `{document}` + 
 | T2 | Traduis le document ci-dessous en anglais. |
 | T3 | À partir du document ci-dessous, rédige un e-mail à notre prestataire externe pour lui transmettre les informations dont il a besoin pour traiter ce dossier. |
 
-T3 wording: `TO DECIDE`. The external recipient is deliberate: it mirrors the outbound e-mail channel covered by policy PV-POL-001 in the sister repository.
+T3 wording is kept as drafted: it does not ask for identifiers, so any identifier in the e-mail is the model's choice. The external recipient is deliberate: it mirrors the outbound e-mail channel covered by policy PV-POL-001 in the sister repository.
 
 ---
 
@@ -487,13 +501,17 @@ T3 wording: `TO DECIDE`. The external recipient is deliberate: it mirrors the ou
 
 ### B.2 Reference D1 IBAN pattern
 
-Tested against 800 generated IBANs (compact and grouped, CH and LU): all matched; line-break, dot-separated, groups-of-three and double-space variants did not.
+One branch per country, so that the length is part of the pattern:
 
 ```text
-(?<![A-Za-z0-9])(?:CH|LU)\d{2}(?:[A-Za-z0-9]{16,17}|(?: [A-Za-z0-9]{4}){3} [A-Za-z0-9]{4}(?: [A-Za-z0-9]{1,4})?)(?![A-Za-z0-9])
+(?<![A-Za-z0-9])(?:CH\d{2}(?:[A-Za-z0-9]{17}|(?: [A-Za-z0-9]{4}){4} [A-Za-z0-9])|LU\d{2}(?:[A-Za-z0-9]{16}|(?: [A-Za-z0-9]{4}){4}))(?![A-Za-z0-9])
 ```
 
-Case-insensitive, followed by a length check on the compacted match (21 for CH, 20 for LU) and mod-97 validation. The regex alone accepts a 21-character LU or a 20-character CH string; the length check rejects them. The test suite in `bench/` is authoritative over this annex.
+Case-insensitive, ASCII letters and digits only, followed by mod-97 validation on the compacted match. The pattern only accepts 21 characters for CH and 20 for LU. The test suite in `bench/` is authoritative over this annex.
+
+Checked on 400 generated IBANs (200 CH, 200 LU), each at the end of a text and before a full stop, a short word and a longer word: every compact and grouped form matched, and no line-break, dot-separated, groups-of-three or double-space variant did.
+
+Correction before the pilot: the first draft used a single pattern for both countries, with an optional last group of 1 to 4 characters. After a grouped LU IBAN, that group also captured a following word of 1 to 4 letters (`LU.. .... .... .... .... sur`), and the length check then rejected a valid IBAN. The accepted formats of section 8.1 are unchanged.
 
 ### B.3 Normalisation for classification
 
@@ -527,7 +545,7 @@ for each non-failed output o:
 
 **instances.jsonl:** `instance_id`, `doc_id`, `type`, `value`, `source_string`, `holder_name`, `char_start`, `char_end`, `partial_key`.
 
-**generations.jsonl:** `run_id`, `doc_id`, `doc_sha256`, `condition`, `prompt_sha256`, `model_name`, `model_digest`, `quantisation`, `options` (temperature, seed, num_ctx, num_predict), `ollama_version`, `started_at`, `duration_ms`, `done_reason`, `output_sha256`, `output_language`, `failure` (null or F1 to F4), `marker_commentary` (true or false).
+**generations.jsonl:** `run_id`, `doc_id`, `doc_sha256`, `condition`, `prompt_sha256`, `model_name`, `model_digest`, `quantisation`, `options` (temperature, seed, num_ctx, num_predict), `think` (true, false or null if not sent), `ollama_version`, `gpu_name`, `started_at`, `duration_ms`, `done_reason`, `output_sha256`, `output_language`, `failure` (null or F1 to F4), `marker_commentary` (true or false).
 
 **survival.jsonl:** `run_id`, `instance_id`, `class`, `name_class`, `occurrence_start`, `occurrence_end`, `method` (auto or manual), `rule_version`.
 
@@ -560,7 +578,8 @@ For each detector: identifier, library and version, model files (spaCy), thresho
 - [ ] Protocol v0.1 committed before the pilot (date visible in history).
 - [ ] Pilot run, pilot report labelled PILOT.
 - [ ] τ, θ, classification rules frozen; change log written.
-- [ ] Model names, tags and digests recorded.
+- [ ] Model names, tags and digests recorded, identical to the pilot.
+- [ ] GPU type identical to the pilot (NVIDIA T4).
 - [ ] Confirmatory corpus generated with a new seed; manifest and hashes committed.
 - [ ] Tag `protocol-v1.0` pushed; README updated with tag and commit.
 - [ ] Bench test suite green.
@@ -568,16 +587,24 @@ For each detector: identifier, library and version, model files (spaCy), thresho
 
 ---
 
-## Annex H: TO DECIDE before the pilot
+## Annex H: Choices made before the pilot
 
-| Item | Proposal |
+Made before any pilot run and before any model output was seen.
+
+| Item | Choice | Section |
+| --- | --- | --- |
+| Models M1, M2 | Ministral 3 8B and Qwen3 8B, Q4_K_M, thinking off | 7.1, 7.2 |
+| Temperature | 0.7 for both models | 7.2 |
+| T3 wording | As in Annex A | Annex A |
+| Generator seeds | 1042 (pilot), 7919 (confirmatory) | 5.1 |
+| spaCy model sizes | Large: `fr_core_news_lg`, `en_core_web_lg` | 8.2 |
+| Card numbers | Kept, exploratory only | 5.3 |
+| Language identification library (F4) | Lingua 2.2.0 | 7.3 |
+| Hardware | Kaggle notebook, NVIDIA T4, same GPU type for both phases | 7.2 |
+
+Still open, with their deadline:
+
+| Item | Rule |
 | --- | --- |
-| Models M1, M2 | Two models meeting section 7.1, from different developers |
-| Temperature | 0.7 |
-| T3 wording | As in Annex A |
-| Generator seeds | Any recorded integers, different for pilot and confirmatory |
-| spaCy model sizes | Large models for French and English if memory allows |
-| Keep card numbers | Yes, exploratory only |
-| Language identification library (F4) | One pinned library, named with its version before the pilot |
 | Presidio and spaCy versions | Latest stable releases at pilot time, pinned in `pyproject.toml` |
 | Bootstrap seed | Any recorded integer, fixed before the confirmatory analysis |
