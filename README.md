@@ -12,7 +12,7 @@ When an employee asks an approved AI assistant to summarise, translate or rewrit
 | --- | --- |
 | Protocol | v0.1 draft committed in [`protocol/protocol.md`](protocol/protocol.md), before any pilot run. Frozen as `protocol-v1.0` after the pilot |
 | Corpus (`banking-ch-lu`) | Not generated. Generator extensions pending in [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab) |
-| Bench | Not written |
+| Bench | In progress: D1 detector for IBANs and card numbers. No transformation, classification or metrics code yet |
 | Pilot | NOT RUN. Pilot figures are never published as results |
 | Confirmatory campaign | NOT RUN |
 
