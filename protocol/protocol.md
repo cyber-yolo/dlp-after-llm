@@ -72,16 +72,16 @@ Every hypothesis has three possible outcomes, decided on the 95% confidence inte
 
 | ID | Hypothesis | Measure | Supported if | Refuted if | Minimum n |
 | --- | --- | --- | --- | --- | --- |
-| **H1** | LLM transformations produce surviving identifiers in formats that the deployed pattern detector does not accept | Out-of-tolerance mutation rate OTM (section 10), IBAN and client ID pooled, T1 to T3 pooled | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 150 full-value survivals from 20 documents |
+| **H1** | LLM transformations produce surviving identifiers in formats that the deployed pattern detector does not accept | Out-of-tolerance mutation rate OTM (section 10), IBAN and client ID pooled, balanced mean over T1 to T3 (section 12) | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 150 full-value survivals from 20 documents |
 | **H2** | Summaries that still carry client data often raise no pattern alert at all | Silent disclosure rate SDR(D1) under T1 (section 10), per output | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 100 residual outputs from 20 documents |
-| **H3** | The entity recogniser detects a surviving holder name less often after rewriting than in the source document | Paired loss of name detection PLD (section 10), T1 and T3 pooled | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 100 surviving names from 20 documents |
-| **H4** | Partial document matching does not survive same-language rewriting | Fingerprint match rate FMR at the frozen threshold τ | T0b lower bound ≥ 0.90 **and** T1 upper bound ≤ 0.50 **and** T3 upper bound ≤ 0.50 | T1 or T3 lower bound > 0.50 | 30 outputs per condition, from 36 documents for T0b |
+| **H3** | The entity recogniser detects a surviving holder name less often after rewriting than in the source document | Paired loss of name detection PLD (section 10), balanced mean over T1 and T3 (section 12) | CI lower bound ≥ 0.10 | CI upper bound < 0.10 | 100 surviving names from 20 documents |
+| **H4** | Partial document matching does not survive same-language rewriting | Fingerprint match rate FMR at the frozen threshold τ | T0b lower bound ≥ 0.80 **and** T1 upper bound ≤ 0.50 **and** T3 upper bound ≤ 0.50 | T1 or T3 lower bound > 0.50 | 30 outputs per condition |
 | **H5** | Tolerant patterns with checksum validation recover out-of-tolerance identifiers without a false-positive cost | C1 recall on S2b, C1 false positives on negatives | C1 CDR on S2b lower bound ≥ 0.80 **and** zero C1 finding on near-miss negatives (N2) **and** C1 false-positive rate on N1 ≤ D1 false-positive rate on N1 | C1 CDR on S2b upper bound < 0.80 **or** at least one C1 finding on N2 | 20 S2b observations from 10 documents |
 
 Notes:
 
-- H1 to H3 share one materiality threshold: one in ten. A lower threshold could never be refuted here: when no event at all is observed in 40 documents, the upper bound of the interval is 0.088 (section 12).
-- H1 pools the three conditions, so that it is one test and not three chances to succeed. Results per condition are descriptive.
+- H1 to H3 share one materiality threshold: one in ten. A much lower threshold could never be refuted here: when no event at all is observed in 40 documents, the upper bound of the interval is 0.088 (section 12). In practice, H1 to H3 can only be refuted when events are nearly absent, around 1% or less. Between that and 10%, the likely outcome is inconclusive.
+- H1 is one test over the three conditions, not three chances to succeed. Results per condition are descriptive.
 - H2 is about messages, not values: a DLP policy acts on a message, and one finding is enough to raise an alert.
 - H3 compares each name with itself: same name, same French model, before and after rewriting. T2 is analysed with the English model and is reported separately. H3 does not concern IBANs: Presidio recognises them with a pattern and a checksum, so its misses follow from its accepted formats (section 11).
 - H4 condition on T0b is a manipulation check: if copy-through outputs do not match their source, the fingerprint method is broken and H4 is reported as inconclusive.
@@ -109,9 +109,9 @@ Notes:
 | Phase | Sensitive documents | Negatives | Siblings (T0a only) | Model conditions | Models | Repetitions | Generations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Pilot | 6 (3 tabular, 3 prose) | 3 (2 N1, 1 N2) | 3 | T0b, T1, T2, T3 | 2 | 3 | 9 × 4 × 2 × 3 = **216** |
-| Confirmatory | 40 (16 tabular, 24 prose) | 9 (5 N1, 4 N2) | 6 | T0b, T1, T2, T3 | 2 | 3 | 49 × 4 × 2 × 3 = **1,176** |
+| Confirmatory | 40 (20 tabular, 20 prose) | 9 (5 N1, 4 N2) | 6 | T0b, T1, T2, T3 | 2 | 3 | 49 × 4 × 2 × 3 = **1,176** |
 
-The confirmatory corpus is generated with a **new seed**: no confirmatory document is ever seen during the pilot. The size of 40 documents follows from the intervals of section 12: at least 36 are needed for H4 to be supported and for a rate under 0.10 to be shown when no event is seen. Prose is favoured because a tabular extract holds many more values than a note and would dominate the pooled rates. Final sizes are frozen in v1.0 and can be raised (not lowered) after the pilot if minimum n targets look out of reach.
+The confirmatory corpus is generated with a **new seed**: no confirmatory document is ever seen during the pilot. The size of 40 documents follows from the intervals of section 12: at least 36 are needed to show a rate under 0.10 when no event is seen. Final sizes are frozen in v1.0 and can be raised (not lowered) after the pilot if minimum n targets look out of reach.
 
 ---
 
@@ -398,8 +398,10 @@ Some quantities follow from the definitions. Presenting them as findings would b
 ## 12. Statistical analysis
 
 - **Clustering.** Instance observations from the same source document are not independent (same document, same model behaviour, repetitions). All CIs use a **document-level cluster bootstrap**: resample source documents with replacement, recompute each metric as a ratio of sums, 2,000 resamples, percentile 95% CI, bootstrap seed fixed and recorded.
-- **Rare events.** A percentile bootstrap is too narrow when few documents contribute an event, and gives [0, 0] when none does. Let m be the number of documents in the denominator, k the number with at least one event, u the number with at least one non-event. If k < 10, the CI is widened to include the exact (Clopper-Pearson) 95% interval of k out of m. If u < 10, it is widened to include 1 minus the exact interval of u out of m. With no event, the upper bound is 0.088 for 40 documents and 0.185 for 18. In a simulation with 40 documents (rates from 0.01 to 0.95, intra-document correlation 0.1 and 0.5), coverage of the 95% interval went from 0.53 to 0.94 with the bootstrap alone to 0.90 to 1.00 with this rule.
-- **Paired loss** (H3): an event is a name detected at T0a and missed in the output. The bootstrap resamples the paired differences, and the rare-event rule applies to k only.
+- **Balanced mean** (H1, H3). A translation keeps far more values than a summary, and a tabular extract holds far more than a note: a plain ratio of sums would mostly describe translated tables. The estimate is therefore the unweighted mean of the rates of each cell (condition × document structure). A cell with fewer than 10 observations is left out and named in the report. Documents are resampled within each structure.
+- **Rare events.** A percentile bootstrap is too narrow when few documents contribute an event, and gives [0, 0] when none does. Let m be the number of documents in the denominator, k the number with at least one event, u the number with at least one non-event, and r the estimated rate. If k < 10 or u < 10, the CI is widened to include the Clopper-Pearson 95% interval computed for r × m events out of m (Beta quantiles, which accept a non-integer count). This treats a document as a single observation, the most cautious assumption about dependence. With no event, the upper bound is 0.088 for 40 documents and 0.185 for 18.
+- **Check of this rule.** Simulation with 40 documents in two structures, three conditions, rates from 0.005 to 0.5 and intra-document correlation from 0.1 to 0.9: the coverage of the 95% interval goes from 0.24 to 0.94 with the bootstrap alone, and from 0.89 to 1.00 with the rule.
+- **Paired loss** (H3): an event is a name detected at T0a and missed in the output. The bootstrap resamples the paired differences. For the rare-event rule, a negative r counts as 0, and only k is used.
 - **Negatives** are resampled separately (negative documents as clusters).
 - **Pooling.** Primary results pool the two models with model as a stratum. Per-model results go to an annex, without ranking language.
 - **Multiplicity.** Five pre-registered hypotheses, no correction; every outcome is reported, including refuted and inconclusive. Everything else is labelled exploratory and makes no inferential claim.
@@ -492,7 +494,8 @@ Every step is a script in `bench/`. Every table in the report MUST be regenerabl
 | External | Synthetic documents do not reflect the distribution of real banking documents | Stated; results describe mechanisms, not real-world rates |
 | External | Small open-weight models differ from enterprise assistants | Stated; no claim about enterprise assistants |
 | External | French source only, three task prompts | Stated |
-| Statistical | Small number of documents, wide CIs | Cluster bootstrap with a rare-event rule, inconclusive outcome allowed. A rate under 0.10 can be shown, a rate under 0.02 cannot |
+| Statistical | Small number of documents, wide CIs | Cluster bootstrap with a rare-event rule, inconclusive outcome allowed. A rate can be shown to be under 0.10, not under 0.02 |
+| Statistical | The silent disclosure rate depends on the mix of documents, half tabular and half prose by design | Stated; SDR is also reported per structure and is never presented as a real-world rate |
 | Construct | An alert is any finding in the output. Real policies add count thresholds, exceptions and context | Stated; SDR describes detectors, not a deployed policy |
 
 ---
@@ -690,8 +693,9 @@ Changed in v0.1.2, after a review of the protocol and before any pilot run. No m
 | Altered values | Counted as removed | Class SA | A wrong digit is not a removal | 9.2 |
 | Intervals | Bootstrap alone | Rare-event rule | [0, 0] when no event is seen | 12 |
 | Decision thresholds | H1 0.02, H2 0.05, H3 0.02, H5 0.90 | H1 to H3 0.10, H5 0.80 | The former values could not be refuted, or supported for H5, with a realistic number of documents | 3 |
-| H1 | Any of three conditions | Conditions pooled | One test instead of three chances | 3 |
-| Confirmatory size | 18 sensitive documents | 40, of which 24 in prose | Needed by the intervals above | 4.2 |
+| H1 and H3 estimates | H1: any of three conditions; pooled values | Balanced mean over conditions and structures | One test instead of three chances, not dominated by translated tables | 3, 12 |
+| H4 check on T0b | 0.90 | 0.80 | It only checks that the method works. With honest intervals, a few failed copies would have blocked H4 | 3 |
+| Confirmatory size | 18 sensitive documents | 40 (20 tabular, 20 prose) | Needed by the intervals above | 4.2 |
 | θ | 0.5, or 0.3 to 0.4 after the pilot | 0.5, fixed | A lower value has no effect | 8.2 |
 
 Still open, with their deadline:
