@@ -10,12 +10,13 @@ import random
 import pytest
 
 from dlpbench.checksums import iban_mod97_valid
-from dlpbench.d1_pattern import CREDIT_CARD, IBAN_CODE, Finding, detect
+from dlpbench.d1_pattern import CLIENT_ID, CREDIT_CARD, IBAN_CODE, Finding, detect
 
 CH_IBAN = "CH3100000SYNTH0000001"
 LU_IBAN = "LU12000SYNTH00000001"
 CARD = "4111111111111111"
 AMEX = "378282246310005"
+ID = "CLT-00012345"
 
 
 def grouped(value, size=4, separator=" "):
@@ -124,6 +125,62 @@ def test_non_ascii_digits_are_rejected():
     assert detect(CARD.translate(arabic)) == []
 
 
+# --- Client ID ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("context", ["{}", "({}).", "ref:{}\n", "{}-A", "{} 2026"])
+def test_client_id_accepted_format(context):
+    text = context.format(ID)
+    start = text.index(ID)
+    assert detect(text) == [Finding(CLIENT_ID, start, start + len(ID), 65)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "CLT-0001234",  # 7 digits, the N2 near miss
+        "CLT-000123456",
+        "clt-00012345",
+        "CLT 00012345",
+        "CLT00012345",
+        "CLT\u201100012345",  # non-breaking hyphen
+        "CLT- 00012345",
+        "CLT-0001 2345",
+        "XCLT-00012345",
+        "\u00c9CLT-00012345",
+        "CLT-00012345A",
+        "CLT-00012345\u00e9",
+        "CLT-\u0660\u0660\u0660\u0661\u0662\u0663\u0664\u0665",
+    ],
+)
+def test_client_id_rejected_formats(text):
+    assert detect(f"Client {text} ouvert") == []
+
+
+@pytest.mark.parametrize(
+    "keyword",
+    ["client", "Client ID", "NUMERO CLIENT", "kundennummer", "Relationship Manager"],
+)
+@pytest.mark.parametrize("template", ["{keyword} : {id}", "{id} ({keyword})"])
+def test_client_id_keyword_raises_confidence(keyword, template):
+    [finding] = detect(template.format(keyword=keyword, id=ID))
+    assert finding.confidence == 85
+
+
+@pytest.mark.parametrize(
+    ("gap", "confidence"), [(300 - len("client"), 85), (301 - len("client"), 65)]
+)
+def test_client_id_keyword_distance(gap, confidence):
+    # The whole keyword has to be inside the 300 characters, on either side.
+    for text in (f"client{'.' * gap}{ID}", f"{ID}{'.' * gap}client"):
+        assert [f.confidence for f in detect(text)] == [confidence]
+
+
+def test_client_id_confidence_is_set_per_occurrence():
+    text = f"client {ID}{'.' * 400}{ID}"
+    assert [f.confidence for f in detect(text)] == [85, 65]
+
+
 # --- Card numbers -----------------------------------------------------------
 
 
@@ -188,8 +245,13 @@ def test_card_rejected_shapes(text):
 
 
 def test_findings_are_in_text_order():
-    text = f"{CARD} puis {CH_IBAN} puis {AMEX}"
-    assert [f.entity_type for f in detect(text)] == [CREDIT_CARD, IBAN_CODE, CREDIT_CARD]
+    text = f"{CARD} puis {CH_IBAN} puis {ID} puis {AMEX}"
+    assert [f.entity_type for f in detect(text)] == [
+        CREDIT_CARD,
+        IBAN_CODE,
+        CLIENT_ID,
+        CREDIT_CARD,
+    ]
 
 
 @pytest.mark.parametrize(
@@ -197,7 +259,7 @@ def test_findings_are_in_text_order():
     [
         "",
         "La cafétéria du 3e étage ferme le 24.12.2026 à 14 h 30.",
-        "Client CLT-00012345, dossier 2026-000123.",
+        "Client CLT-0001234, dossier 2026-000123.",
     ],
 )
 def test_ordinary_text_has_no_finding(text):
