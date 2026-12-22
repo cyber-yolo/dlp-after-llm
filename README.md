@@ -11,8 +11,8 @@ When an employee asks an approved AI assistant to summarise, translate or rewrit
 | Item | State |
 | --- | --- |
 | Protocol | v0.1 draft committed in [`protocol/protocol.md`](protocol/protocol.md), before any pilot run. Frozen as `protocol-v1.0` after the pilot |
-| Corpus (`banking-ch-lu`) | Not generated. Generator extensions pending in [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab) |
-| Bench | In progress: D1 detector for IBANs, client IDs and card numbers. No transformation, classification or metrics code yet |
+| Corpus (`banking-ch-lu`) | PILOT corpus generated with [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab), records in [`corpus/banking-ch-lu/`](corpus/banking-ch-lu/). Confirmatory corpus not generated before the freeze |
+| Bench | In progress: generation step (tested with a smoke test only) and D1 detector for IBANs, client IDs and card numbers. No classification or metrics code yet |
 | Pilot | NOT RUN. Pilot figures are never published as results |
 | Confirmatory campaign | NOT RUN |
 
@@ -23,6 +23,7 @@ When an employee asks an approved AI assistant to summarise, translate or rewrit
 | [`protocol/`](protocol/) | Protocol, hypotheses, metrics, prompt templates; `DEVIATIONS.md` after the freeze |
 | [`corpus/`](corpus/) | One folder per sector profile: configuration, manifests, hashes, ground truth |
 | [`bench/`](bench/) | Transformation, survival classification, detection and metrics code |
+| [`notebooks/`](notebooks/) | Notebook that runs the generation step on a hosted GPU |
 | [`results/`](results/) | Timestamped raw outputs, JSONL records, aggregated tables, one folder per run |
 | [`analysis/`](analysis/) | Analyses and recommendations |
 

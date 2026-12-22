@@ -6,5 +6,6 @@ Python package `dlpbench`: corpus loading, transformation through Ollama, failur
 | --- | --- | --- |
 | `checksums.py` | Mod 97 (IBAN) and Luhn (card number) checks | Written |
 | `d1_pattern.py` | D1 for CH and LU IBANs, client IDs and card numbers (protocol section 8.1) | Written |
+| `generate.py` | Generation step through Ollama with failure flags (protocol section 14, step 4), run from [`notebooks/generation.ipynb`](../notebooks/) | Written |
 
 Everything else is pending. Install for development with `pip install -e ".[dev]"` from the repository root, then run `python -m pytest -q`.
