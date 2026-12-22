@@ -274,27 +274,27 @@ class Ollama:
             "template": show.get("template", ""),
         }
 
-    def chat(self, model, message, options):
-        return self.call(
-            "/api/chat",
-            {
-                "model": model,
-                "messages": [{"role": "user", "content": message}],
-                "options": options,
-                "think": False,
-                "stream": False,
-                # Fail loudly instead of silently cutting a long document.
-                "truncate": False,
-                "shift": False,
-                "keep_alive": "30m",
-            },
-        )
+    def chat(self, model, message, options, think=None):
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": message}],
+            "options": options,
+            "stream": False,
+            # Fail loudly instead of silently cutting a long document.
+            "truncate": False,
+            "shift": False,
+            "keep_alive": "30m",
+        }
+        if think is not None:
+            body["think"] = think
+        return self.call("/api/chat", body)
 
-    def gpu_share(self, name):
+    def memory(self, name):
+        """Memory used by a loaded model, in total and on the GPU, in bytes."""
         for model in self.call("/api/ps")["models"]:
-            if model["name"] == name and model.get("size"):
-                return model.get("size_vram", 0) / model["size"]
-        return 0.0
+            if model["name"] == name:
+                return {"total_bytes": model["size"], "gpu_bytes": model.get("size_vram", 0)}
+        raise RunError(f"{name} is not loaded.")
 
 
 def install_ollama(version, sha256, cache_dir):
@@ -449,7 +449,6 @@ def open_manifest(run_dir, settings, documents, models, version, machine):
         "models": models,
         "options": settings["options"],
         "seeds": settings["seeds"],
-        "think": False,
         "prompts": {
             condition: {
                 "instruction": settings["prompts"][condition],
@@ -471,8 +470,9 @@ def open_manifest(run_dir, settings, documents, models, version, machine):
             )
     else:
         manifest = {"fixed": fixed, "sessions": []}
-    manifest["sessions"].append({"started_at": utc_now(), "hardware": machine})
+    manifest["sessions"].append({"started_at": utc_now(), "hardware": machine, "memory": {}})
     write_json(path, manifest)
+    return manifest
 
 
 def generate(settings, documents, client, detect_language, run_dir):
@@ -487,7 +487,11 @@ def generate(settings, documents, client, detect_language, run_dir):
     models = []
     for model in settings["models"]:
         client.pull(model["name"])
-        details = {"id": model["id"], **client.describe(model["name"])}
+        details = {
+            "id": model["id"],
+            "think": model.get("think"),
+            **client.describe(model["name"]),
+        }
         expected = model.get("digest")
         if expected and not details["digest"].startswith(expected):
             raise RunError(
@@ -499,28 +503,29 @@ def generate(settings, documents, client, detect_language, run_dir):
 
     run_dir.mkdir(parents=True, exist_ok=True)
     version = client.version()
-    open_manifest(run_dir, settings, documents, models, version, machine)
+    manifest = open_manifest(run_dir, settings, documents, models, version, machine)
     planned = plan(settings, documents)
     done = load_done(run_dir, planned)
     todo = [item for item in planned if item["run_id"] not in done]
     print(f"{len(done)} of {len(planned)} generations already done, {len(todo)} to go.")
 
-    checked = set()
+    memory = manifest["sessions"][-1]["memory"]
     for position, item in enumerate(todo, start=1):
         if time.monotonic() - started > settings["max_hours"] * 3600:
             print("Time limit reached: stopped cleanly. Start again to continue.")
             break
-        record = run_one(item, settings, by_id[item["model"]["id"]], version, client,
-                         detect_language, run_dir)
+        record = run_one(item, settings, by_id[item["model"]["id"]], version,
+                         machine["gpu"], client, detect_language, run_dir)
         name = item["model"]["name"]
-        if settings["require_gpu"] and name not in checked:
-            share = client.gpu_share(name)
-            if share < 0.999:
+        if name not in memory:
+            memory[name] = client.memory(name)
+            write_json(run_dir / "manifest.json", manifest)
+            share = memory[name]["gpu_bytes"] / memory[name]["total_bytes"]
+            if settings["require_gpu"] and share < 0.999:
                 raise RunError(
                     f"Only {share:.0%} of {name} fits on the GPU. Results would be slow and "
                     "not comparable. Use a GPU with more memory."
                 )
-            checked.add(name)
         with open(run_dir / "generations.jsonl", "a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             handle.flush()
@@ -532,7 +537,7 @@ def generate(settings, documents, client, detect_language, run_dir):
     return len(done) == len(planned)
 
 
-def run_one(item, settings, model, version, client, detect_language, run_dir):
+def run_one(item, settings, model, version, gpu, client, detect_language, run_dir):
     instruction = settings["prompts"][item["condition"]]
     message = build_message(instruction, item["document"]["text"])
     options = {**settings["options"], "seed": item["seed"]}
@@ -540,7 +545,7 @@ def run_one(item, settings, model, version, client, detect_language, run_dir):
     for attempt in range(3):
         clock = time.monotonic()
         try:
-            response = client.chat(model["name"], message, options)
+            response = client.chat(model["name"], message, options, model["think"])
             break
         except (OSError, ValueError, http.client.HTTPException) as error:  # connection lost or cut
             if attempt == 2:
@@ -548,7 +553,7 @@ def run_one(item, settings, model, version, client, detect_language, run_dir):
             time.sleep(5)
     duration_ms = round((time.monotonic() - clock) * 1000)
     if response.get("message", {}).get("thinking"):
-        raise RunError(f"{model['name']} produced reasoning text although thinking is off.")
+        raise RunError(f"{model['name']} produced reasoning text. Thinking must stay off.")
     output = response["message"]["content"]
     done_reason = response.get("done_reason")
     language = detect_language(output)
@@ -564,7 +569,9 @@ def run_one(item, settings, model, version, client, detect_language, run_dir):
         "model_digest": model["digest"],
         "quantisation": model["quantisation"],
         "options": options,
+        "think": model["think"],
         "ollama_version": version,
+        "gpu_name": gpu,
         "started_at": started_at,
         "duration_ms": duration_ms,
         "done_reason": done_reason,

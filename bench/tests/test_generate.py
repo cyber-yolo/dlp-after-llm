@@ -33,13 +33,13 @@ class FakeOllama:
     def describe(self, name):
         return {"name": name, "digest": self.digest, "quantisation": "Q4_K_M"}
 
-    def gpu_share(self, name):
-        return self.share
+    def memory(self, name):
+        return {"total_bytes": 100, "gpu_bytes": int(100 * self.share)}
 
-    def chat(self, model, message, options):
+    def chat(self, model, message, options, think=None):
         if self.stop_after is not None and len(self.calls) >= self.stop_after:
             raise KeyboardInterrupt
-        self.calls.append((model, message, options))
+        self.calls.append((model, message, options, think))
         return {"message": {"content": self.content}, "done_reason": "stop"}
 
 
@@ -49,7 +49,7 @@ def settings():
         "phase": "smoke",
         "run_name": "RUN-smoke-1",
         "protocol_version": "protocol-v0.1",
-        "models": [{"id": "M1", "name": "a:8b", "digest": "abc"}, {"id": "M2", "name": "b:8b"}],
+        "models": [{"id": "M1", "name": "a:8b", "digest": "abc"}, {"id": "M2", "name": "b:8b", "think": False}],
         "options": {"temperature": 0.7, "num_ctx": 8192, "num_predict": 2048},
         "seeds": [1, 2],
         "prompts": {c: f"Consigne {c}." for c in g.CONDITIONS},
@@ -81,7 +81,11 @@ def test_complete_run_matches_the_protocol_schema(settings, tmp_path):
     assert set(rows[0]) == set(re.findall(r"`(\w+)`", schema))
     assert set(rows[0]["options"]) == {"temperature", "seed", "num_ctx", "num_predict"}
     # Each model is loaded once.
-    assert [name for name, _, _ in client.calls] == ["a:8b"] * 16 + ["b:8b"] * 16
+    assert [call[0] for call in client.calls] == ["a:8b"] * 16 + ["b:8b"] * 16
+    # Thinking is only switched off where the model has it (section 7.2).
+    assert [call[3] for call in client.calls] == [None] * 16 + [False] * 16
+    manifest = json.loads((tmp_path / "r" / "manifest.json").read_text())
+    assert set(manifest["sessions"][0]["memory"]) == {"a:8b", "b:8b"}
 
 
 def test_hashes_match_the_files(settings, tmp_path):

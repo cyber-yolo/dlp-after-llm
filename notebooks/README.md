@@ -34,7 +34,7 @@ For a real corpus, set `PHASE`, `RUN_NAME` and `CORPUS_DIR`. The folder must hol
 
 | File | Content |
 | --- | --- |
-| `manifest.json` | Settings, model digests, default parameters and chat templates, Ollama version, hardware, sessions |
+| `manifest.json` | Settings, model digests, default parameters and chat templates, Ollama version, hardware, memory used by each model, sessions |
 | `generations.jsonl` | One record per generation |
 | `outputs/` | Raw model outputs, exactly as returned |
 | `raw/` | Full Ollama responses, token counts and the message sent |
