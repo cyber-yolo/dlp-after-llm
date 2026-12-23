@@ -12,7 +12,7 @@ When an employee asks an approved AI assistant to summarise, translate or rewrit
 | --- | --- |
 | Protocol | v0.1 draft committed in [`protocol/protocol.md`](protocol/protocol.md), before any pilot run. Frozen as `protocol-v1.0` after the pilot |
 | Corpus (`banking-ch-lu`) | PILOT corpus generated with [`banking-dlp-controls-lab`](https://github.com/cyber-yolo/banking-dlp-controls-lab), records in [`corpus/banking-ch-lu/`](corpus/banking-ch-lu/). Confirmatory corpus not generated before the freeze |
-| Bench | In progress: generation step (tested with a smoke test only) and detectors D1 (patterns), D2 (entity recognition) and D3 (partial document matching). No classification or metrics code yet |
+| Bench | In progress: generation step (tested with a smoke test only), detectors D1 (patterns), D2 (entity recognition) and D3 (partial document matching), compensating controls, survival classification and metrics (tried on made-up outputs only). Figures not written yet |
 | Pilot | NOT RUN. Pilot figures are never published as results |
 | Confirmatory campaign | NOT RUN |
 
